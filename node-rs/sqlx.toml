@@ -1,0 +1,5 @@
+[macros.type-overrides]
+'restart_policy' = "crate::db::restart_policy::RestartPolicy"
+
+[macros.table-overrides.servers]
+options = "crate::db::server::ServerOptions"

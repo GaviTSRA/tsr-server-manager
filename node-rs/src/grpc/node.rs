@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 
-use sea_orm::ActiveValue::Set;
-use sea_orm::{ActiveModelTrait, EntityTrait};
+use sqlx::types::Json;
 use tonic::{Request, Response, Status};
 
 use super::proto::common::ContainerStatus;
 use super::proto::node::*;
 use crate::App;
-use crate::db;
+use crate::db::server::Server;
+use crate::db::server::ServerOptions;
 
 #[tonic::async_trait]
 impl node_server::Node for App {
@@ -16,8 +16,9 @@ impl node_server::Node for App {
     }
 
     async fn get_servers(&self, _: Request<()>) -> Result<Response<ServersResponse>, Status> {
-        let servers = db::server::Entity::find()
-            .all(&self.db)
+        // TODO: Filter based on permissions
+        let servers = sqlx::query_as!(Server, "SELECT * FROM servers")
+            .fetch_all(&self.db)
             .await
             .map_err(|e| Status::internal(format!("Failed to load servers: {e}")))?;
 
@@ -34,6 +35,7 @@ impl node_server::Node for App {
                 None
             };
 
+            // TODO: Missing server stats
             loaded_servers.push(servers_response::Server {
                 id: server.id.to_string(),
                 container_id: server.container_id.clone(),
@@ -79,24 +81,22 @@ impl node_server::Node for App {
             options.insert(id.clone(), option.default.clone());
         }
 
-        db::server::ActiveModel::insert(
-            db::server::ActiveModel {
-                id: Set(uuid::Uuid::new_v4()),
-                owner_id: Set(uuid::Uuid::parse_str(&req.user_id).unwrap()),
-                name: Set(req.name),
-                server_type: Set(server_type.manifest.id.clone()),
-                container_id: Set(None),
-                options: Set(db::server::ServerOptions(options)),
-                ports: Set(vec![]),
-                cpu_limit: Set(1.0),
-                ram_limit: Set(1024),
-                restart_policy: Set(db::restart_policy::RestartPolicy::No),
-                restart_retry_count: Set(1),
-            },
-            &self.db,
+        sqlx::query!(
+            "
+            INSERT INTO servers (owner_id, name, server_type, options, ports, cpu_limit, ram_limit)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ",
+            uuid::Uuid::parse_str(&req.user_id).unwrap(),
+            req.name,
+            server_type.manifest.id.clone(),
+            ServerOptions(Json(options)) as ServerOptions,
+            &vec![],
+            1.0,
+            1024
         )
+        .execute(&self.db)
         .await
-        .or(Err(Status::internal("Failed to insert server")))?;
+        .map_err(|e| Status::internal(format!("Failed to insert server: {e}")))?;
 
         Ok(Response::new(()))
     }

@@ -8,8 +8,6 @@ use bollard::plugin::{
 };
 use bollard::query_parameters::{AttachContainerOptionsBuilder, CreateContainerOptionsBuilder};
 use rhai::Scope;
-use sea_orm::ActiveModelTrait;
-use sea_orm::ActiveValue::Set;
 use tokio::io::AsyncWriteExt;
 use tonic::{Request, Response, Status};
 
@@ -29,7 +27,7 @@ impl server_power_server::ServerPower for App {
             Some(container_id) => container_id,
             None => {
                 let mut env = vec![];
-                for (key, value) in &server.options.0 {
+                for (key, value) in server.options.iter() {
                     env.push(format!("{}={}", key.to_uppercase(), value));
                 }
                 env.push(format!("SERVER_RAM={}", server.ram_limit));
@@ -37,7 +35,7 @@ impl server_power_server::ServerPower for App {
                 let mut start_command = vec![];
                 for part in &server_type.manifest.start_command {
                     let mut part = part.clone();
-                    for (key, value) in &server.options.0 {
+                    for (key, value) in server.options.iter() {
                         part = part
                             .replace("${SERVER_RAM}", &server.ram_limit.to_string())
                             .replace(&format!("${{{}}}", key), &value);
@@ -91,7 +89,7 @@ impl server_power_server::ServerPower for App {
                     .create_container(
                         Some(
                             CreateContainerOptionsBuilder::new()
-                                .name(&server.name.to_lowercase().replace(" ", "-"))
+                                .name(&server.id.to_string())
                                 .build(),
                         ),
                         ContainerCreateBody {
@@ -144,12 +142,14 @@ impl server_power_server::ServerPower for App {
                         )))
                     })?;
 
-                let mut server: db::server::ActiveModel = server.clone().into();
-                server.container_id = Set(Some(container.id.clone()));
-                server
-                    .update(&self.db)
-                    .await
-                    .or(Err(Status::internal("Failed to update container id")))?;
+                sqlx::query!(
+                    "UPDATE servers SET container_id = $1 WHERE id = $2",
+                    container.id,
+                    server.id
+                )
+                .execute(&self.db)
+                .await
+                .or(Err(Status::internal("Failed to update container id")))?;
 
                 container.id
             }
@@ -164,8 +164,8 @@ impl server_power_server::ServerPower for App {
         let install_script = server_type.install_script.clone();
         tokio::task::spawn_blocking(move || -> Result<(), Status> {
             let mut scope = Scope::new();
-            for (key, value) in server.options.0 {
-                scope.push_constant(key.to_uppercase(), value);
+            for (key, value) in server.options.iter() {
+                scope.push_constant(key.to_uppercase().clone(), value.clone());
             }
             scope.push_constant("SERVER_ID", server.id.to_string());
             scope.push_constant("CONTAINER_ID", container_id);

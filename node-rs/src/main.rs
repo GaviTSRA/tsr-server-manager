@@ -3,10 +3,12 @@ use std::sync::Arc;
 use bollard::Docker;
 use dotenvy::dotenv;
 use rhai::Engine;
-use sea_orm::{Database, DatabaseConnection, EntityTrait};
+use sqlx::postgres::PgPoolOptions;
+use sqlx::{Pool, Postgres, query_as};
 use tonic::Status;
 use tonic_middleware::InterceptorFor;
 
+use crate::db::server::Server;
 use crate::grpc::proto::auth::auth_server::AuthServer;
 use crate::grpc::proto::node::node_server::NodeServer;
 use crate::grpc::proto::server::server_server::ServerServer;
@@ -20,7 +22,7 @@ mod server_types;
 
 #[derive(Clone)]
 pub struct App {
-    db: DatabaseConnection,
+    db: Pool<Postgres>,
     server_types: Vec<ServerType>,
     password: String,
     docker: Docker,
@@ -28,18 +30,20 @@ pub struct App {
 }
 
 impl App {
-    async fn resolve_server(&self, server_id: &str) -> Result<db::server::Model, Status> {
-        let server = db::server::Entity::find_by_id(
-            uuid::Uuid::parse_str(server_id).or(Err(Status::invalid_argument("Malformed uuid")))?,
+    async fn resolve_server(&self, server_id: &str) -> Result<Server, Status> {
+        let server = query_as!(
+            Server,
+            "SELECT * FROM servers WHERE id = $1",
+            uuid::Uuid::parse_str(server_id).or(Err(Status::invalid_argument("Malformed uuid")))?
         )
-        .one(&self.db)
+        .fetch_one(&self.db)
         .await
-        .or(Err(Status::not_found("Failed to requests server")))?
-        .ok_or(Status::not_found("Server not found"))?;
+        .or(Err(Status::not_found("Failed to requests server")))?;
+
         Ok(server)
     }
 
-    fn resolve_server_type(&self, server: &db::server::Model) -> Result<&ServerType, Status> {
+    fn resolve_server_type(&self, server: &Server) -> Result<&ServerType, Status> {
         match self
             .server_types
             .iter()
@@ -57,17 +61,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::var("SERVERS_DIRECTORY").is_err() {
         return Err("SERVERS_DIRECTORY environment variable is not set".into());
     }
+    if std::env::var("DATABASE_URL").is_err() {
+        return Err("DATABASE_URL environment variable is not set".into());
+    }
 
     println!("Connecting to db...");
-    let db: DatabaseConnection =
-        Database::connect("postgres://postgres:postgres@localhost:5433/tsm-node").await?;
+    let db = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&std::env::var("DATABASE_URL").unwrap())
+        .await?;
     println!("Connected to db");
-    println!("Applying schema...");
-    db.get_schema_registry("node-rs::db::*")
-        .sync(&db)
-        .await
-        .expect("Cannot apply schema");
-    println!("Schema applied");
 
     println!("Connecting to docker...");
     let docker = Docker::connect_with_local_defaults().expect("Cannot connect to docker");

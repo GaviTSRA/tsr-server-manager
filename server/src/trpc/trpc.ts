@@ -79,6 +79,7 @@ export const authedProcedure = t.procedure.use(async ({ ctx, next }) => {
       },
     });
   } catch (e) {
+    console.error("Failed to validate user:", e)
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "Internal error while validating user",

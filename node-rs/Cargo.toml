@@ -14,9 +14,9 @@ prost-types = "0.14.4"
 regex = "1.13.1"
 reqwest = { version = "0.13.4", features = ["blocking"] }
 rhai = { version = "1.25.1", features = ["serde", "sync"] }
-sea-orm = { version = "2.0.2", features = ["entity-registry", "runtime-tokio-rustls", "schema-sync", "sqlx-postgres"] }
 serde = "1.0.229"
 serde_json = "1.0.151"
+sqlx = { version = "0.9", features = [ "runtime-tokio", "postgres", "macros", "migrate", "uuid", "chrono", "json", "sqlx-toml" ] }
 tar = "0.4.46"
 tokio = { version = "1.53.1", features = ["rt-multi-thread"] }
 tonic = "0.14.6"
