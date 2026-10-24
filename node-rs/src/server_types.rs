@@ -9,7 +9,7 @@ use bollard::{
     exec::{CreateExecOptions, StartExecResults},
 };
 use futures::StreamExt;
-use rhai::{AST, Dynamic, Engine};
+use rhai::{Dynamic, Engine, Scope};
 use tar::Archive;
 use xz2::read::XzDecoder;
 
@@ -43,11 +43,11 @@ pub mod option_type_as_str {
 #[derive(Clone)]
 pub struct ServerType {
     pub manifest: Manifest,
-    pub install_script: AST,
+    pub path: PathBuf,
 }
 
 impl ServerType {
-    pub fn load(path: &Path, engine: &Engine) -> Option<ServerType> {
+    pub fn load(path: &Path) -> Option<ServerType> {
         let manifest_data: String = match std::fs::read_to_string(path.join("manifest.json")) {
             Ok(res) => res,
             Err(err) => {
@@ -69,29 +69,32 @@ impl ServerType {
             }
         };
 
-        let install_script = match engine.compile_file(path.join("install.rhai")) {
-            Ok(res) => res,
-            Err(err) => {
-                println!(
-                    "Failed to compile server type install script of {}: {err}",
-                    path.display()
-                );
-                return None;
-            }
-        };
-
         Some(ServerType {
             manifest,
-            install_script,
+            path: path.to_owned(),
         })
+    }
+
+    pub fn run_install(
+        &self,
+        docker: Docker,
+        server_id: &str,
+        container_id: &str,
+        mut scope: Scope,
+    ) -> Result<(), String> {
+        let engine = get_rhai_engine(docker, server_id, container_id);
+        engine
+            .run_file_with_scope(&mut scope, self.path.join("install.rhai"))
+            .map_err(|err| err.to_string())?;
+        Ok(())
     }
 }
 
-pub fn load_server_types(engine: &Engine) -> Vec<ServerType> {
+pub fn load_server_types() -> Vec<ServerType> {
     let mut server_types = vec![];
     for entry in std::fs::read_dir("servertypes").unwrap() {
         if let Ok(entry) = entry {
-            if let Some(server_type) = ServerType::load(&entry.path().clone(), engine) {
+            if let Some(server_type) = ServerType::load(&entry.path().clone()) {
                 server_types.push(server_type);
             }
         }
@@ -168,15 +171,20 @@ async fn run_command_in_container(
     Ok(output_str)
 }
 
-pub fn get_rhai_engine(docker: Docker) -> Engine {
+fn get_server_root(server_id: &str) -> PathBuf {
+    Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap()).join(server_id)
+}
+
+pub fn get_rhai_engine(docker: Docker, server_id: &str, container_id: &str) -> Engine {
     // TODO: Better error handling in these
     let mut engine = Engine::new();
-    engine.register_fn("file_exists", move |server_id: &str, path: &str| -> bool {
-        let check_path = Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap())
-            .join(server_id)
-            .join(path);
+
+    let server = server_id.to_owned();
+    engine.register_fn("file_exists", move |path: &str| -> bool {
+        let check_path = get_server_root(&server).join(path);
         check_path.exists()
     });
+
     engine.register_fn("http_get_json", move |url: &str| -> Dynamic {
         let body = match reqwest::blocking::get(url) {
             Ok(res) => res.text().unwrap(),
@@ -186,23 +194,22 @@ pub fn get_rhai_engine(docker: Docker) -> Engine {
             serde_json::from_str(&body).unwrap_or(serde_json::Value::Null);
         rhai::serde::to_dynamic(json).unwrap_or(Dynamic::UNIT)
     });
-    engine.register_fn(
-        "http_get_file",
-        move |server_id: &str, url: &str, path: &str| -> () {
-            let root = std::env::var("SERVERS_DIRECTORY").unwrap();
-            let file_path = Path::new(&root).join(server_id).join(path);
 
-            download_with_progress(url, file_path, |downloaded, total| {
-                if let Some(total) = total {
-                    let percent = (downloaded as f64 / total as f64 * 100.0) as u8;
-                    println!("Downloading... {downloaded} / {total} bytes ({percent}%)");
-                } else {
-                    println!("Downloading... {downloaded} bytes");
-                }
-            })
-            .unwrap();
-        },
-    );
+    let server = server_id.to_owned();
+    engine.register_fn("http_get_file", move |url: &str, path: &str| -> () {
+        let file_path = get_server_root(&server).join(path);
+
+        download_with_progress(url, file_path, |downloaded, total| {
+            if let Some(total) = total {
+                let percent = (downloaded as f64 / total as f64 * 100.0) as u8;
+                println!("Downloading... {downloaded} / {total} bytes ({percent}%)");
+            } else {
+                println!("Downloading... {downloaded} bytes");
+            }
+        })
+        .unwrap();
+    });
+
     engine.register_fn("regex_match", move |text: &str, pattern: &str| -> String {
         let re = regex::Regex::new(pattern).expect("Invalid regex");
         re.captures(text)
@@ -210,10 +217,12 @@ pub fn get_rhai_engine(docker: Docker) -> Engine {
             .map(|m| m.as_str().to_string())
             .unwrap_or_default()
     });
+
+    let server = server_id.to_owned();
     engine.register_fn(
         "extract_file",
-        move |server_id: &str, archive_path: &str, target_path: &str, strip_components: i64| {
-            let root = Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap()).join(server_id);
+        move |archive_path: &str, target_path: &str, strip_components: i64| {
+            let root = get_server_root(&server);
             let file = File::open(root.join(archive_path)).unwrap();
             let destination = root.join(target_path);
             let xz_decoder = XzDecoder::new(file);
@@ -243,15 +252,17 @@ pub fn get_rhai_engine(docker: Docker) -> Engine {
             }
         },
     );
-    engine.register_fn("remove_file", move |server_id: &str, path: &str| {
-        let resolved_path = Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap())
-            .join(server_id)
-            .join(path);
+
+    let server = server_id.to_owned();
+    engine.register_fn("remove_file", move |path: &str| {
+        let resolved_path = get_server_root(&server).join(path);
         fs::remove_file(resolved_path).unwrap();
     });
+
+    let container = container_id.to_owned();
     engine.register_fn(
         "run_command",
-        move |server_id: &str, program: &str, args: rhai::Array| -> String {
+        move |program: &str, args: rhai::Array| -> String {
             let program = program.to_string();
             let args: Vec<String> = args
                 .into_iter()
@@ -259,19 +270,20 @@ pub fn get_rhai_engine(docker: Docker) -> Engine {
                 .collect();
             let docker = docker.clone();
 
+            let container = container.clone();
             tokio::task::block_in_place(|| {
                 tokio::runtime::Handle::current().block_on(async move {
-                    run_command_in_container(&docker, &server_id, &program, &args)
+                    run_command_in_container(&docker, &container, &program, &args)
                         .await
                         .unwrap_or_else(|e| format!("error: {e}"))
                 })
             })
         },
     );
-    engine.register_fn("ready", move |server_id: &str| {
-        let path = Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap())
-            .join(server_id)
-            .join(".ready");
+
+    let server = server_id.to_owned();
+    engine.register_fn("ready", move || {
+        let path = get_server_root(&server).join(".ready");
         fs::write(path, b"").unwrap();
     });
 

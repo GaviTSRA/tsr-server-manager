@@ -1,8 +1,5 @@
-use std::sync::Arc;
-
 use bollard::Docker;
 use dotenvy::dotenv;
-use rhai::Engine;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{Pool, Postgres, query_as};
 use tonic::Status;
@@ -13,7 +10,7 @@ use crate::grpc::proto::auth::auth_server::AuthServer;
 use crate::grpc::proto::node::node_server::NodeServer;
 use crate::grpc::proto::server::server_server::ServerServer;
 use crate::grpc::proto::server_power::server_power_server::ServerPowerServer;
-use crate::server_types::{ServerType, get_rhai_engine, load_server_types};
+use crate::server_types::{ServerType, load_server_types};
 
 mod db;
 mod grpc;
@@ -26,7 +23,6 @@ pub struct App {
     server_types: Vec<ServerType>,
     password: String,
     docker: Docker,
-    rhai: Arc<Engine>,
 }
 
 impl App {
@@ -77,8 +73,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Connected to docker");
 
     println!("Loading server types...");
-    let engine = get_rhai_engine(docker.clone());
-    let server_types = load_server_types(&engine);
+    let server_types = load_server_types();
     println!("Loaded {} server types", server_types.len());
 
     let addr = "0.0.0.0:8772".parse().unwrap();
@@ -87,7 +82,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         server_types,
         password: "PASSWORD".to_string(),
         docker,
-        rhai: Arc::new(engine),
     };
 
     let auth_interceptor = middleware::auth::AuthInterceptor::new(app.password.clone());

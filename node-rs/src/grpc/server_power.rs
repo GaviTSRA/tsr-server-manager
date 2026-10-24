@@ -160,17 +160,17 @@ impl server_power_server::ServerPower for App {
             .await
             .or_else(|err| Err(Status::internal(format!("Failed to start server: {err}"))))?;
 
-        let rhai = self.rhai.clone();
-        let install_script = server_type.install_script.clone();
+        let docker = self.docker.clone();
+        let server_type = server_type.clone();
         tokio::task::spawn_blocking(move || -> Result<(), Status> {
             let mut scope = Scope::new();
             for (key, value) in server.options.iter() {
                 scope.push_constant(key.to_uppercase().clone(), value.clone());
             }
-            scope.push_constant("SERVER_ID", server.id.to_string());
-            scope.push_constant("CONTAINER_ID", container_id);
-            rhai.run_ast_with_scope(&mut scope, &install_script)
-                .or_else(|err| Err(Status::internal(format!("Install script failed: {err}"))))?;
+            server_type
+                .run_install(docker, &server.id.to_string(), &container_id, scope)
+                .or_else(|err| Err(Status::internal(format!("Install script failed: {err:?}"))))?;
+
             Ok(())
         })
         .await
