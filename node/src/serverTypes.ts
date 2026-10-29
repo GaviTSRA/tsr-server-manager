@@ -9,7 +9,7 @@ import { TRPCError } from "@trpc/server";
 export type ServerType = {
   id: string;
   icon: string;
-  startCommand: string;
+  startCommand: string[];
   name: string;
   image?: string | undefined;
   stopCommand: string;

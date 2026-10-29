@@ -1,6 +1,8 @@
 syntax = "proto3";
 package server;
 
+import "google/protobuf/timestamp.proto";
+
 import "common.proto";
 
 message ServerInfoResponse {
@@ -11,6 +13,21 @@ message ServerInfoResponse {
     common.ContainerStatus status = 5;
 }
 
+message StatsResponse {
+    string server_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    float cpu = 3;
+    int64 ram = 4;
+    int64 network_in = 5;
+    int64 network_out = 6;
+}
+
+message ConsoleLogsResponse {
+    string log = 1;
+}
+
 service Server {
    rpc Info (common.ServerRequest) returns (ServerInfoResponse);
+   rpc Stats (common.ServerRequest) returns (stream StatsResponse);
+   rpc ConsoleLogs (common.ServerRequest) returns (stream ConsoleLogsResponse);
 }

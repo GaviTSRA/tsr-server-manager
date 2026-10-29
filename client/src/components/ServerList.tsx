@@ -68,15 +68,15 @@ function Server({
   useEffect(() => {
     if (!server.recentStats || server.recentStats.length === 0) return;
     const latestStats = server.recentStats[server.recentStats.length - 1];
-    if (latestStats.cpuMax) setAvailableCpu(latestStats.cpuMax * 100);
+    // TODO: if (latestStats.cpuMax) setAvailableCpu(latestStats.cpuMax * 100);
 
-    if (latestStats.ramMax) {
+    if (false /* latestStats.ramMax*/) {
       setAvailableRam(
-        Math.round((latestStats.ramMax / 1024 / 1024 / 1024) * 100) / 100
+        Math.round((0 /*latestStats.ramMax*/ / 1024 / 1024 / 1024) * 100) / 100
       );
-    } else if (latestStats.ramUsage) {
+    } else if (latestStats.ram) {
       setAvailableRam(
-        Math.round((latestStats.ramUsage / 1024 / 1024 / 1024) * 100) / 100
+        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100
       );
     }
   }, [server.recentStats]);
@@ -85,7 +85,7 @@ function Server({
   const statusSize = 30;
   switch (server.status) {
     case undefined:
-    case "CONTAINER_STATUS_UNSPECIFIED":
+    case "UNSPECIFIED":
       status = <Settings size={statusSize} className="text-gray-500" />;
       break;
     case "CREATED":
@@ -162,8 +162,8 @@ function Server({
               />
               <VictoryArea
                 data={server.recentStats
-                  ?.filter((el) => el.cpuUsage !== null)
-                  .map((stat, i) => ({ x: i, y: stat.cpuUsage }))}
+                  ?.filter((el) => el.cpu !== null)
+                  .map((stat, i) => ({ x: i, y: stat.cpu }))}
                 style={{
                   data: {
                     fill: "url(#cpuGradient)",
@@ -203,7 +203,7 @@ function Server({
                 <VictoryArea
                   data={server.recentStats?.map((stat, i) => ({
                     x: i,
-                    y: stat.ramUsage,
+                    y: stat.ram,
                   }))}
                   style={{
                     data: {

@@ -44,52 +44,24 @@ export const serverRouter = router({
     }),
   status: nodeProcedure
     .input(z.object({ serverId: z.string() }))
-    .output(z.custom<inferProcedureOutput<NodeRouter["server"]["status"]>>())
-    .query(async ({ ctx, input }) => {
-      return [];
-      return ctx.node.trpc.server.status.query({
-        serverId: input.serverId,
-        userId: ctx.user.id,
-      });
-    }),
-  consoleLogs: nodeProcedure
-    .input(z.object({ serverId: z.string() }))
-    .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["consoleLogs"]>>()
-    )
     .subscription(async function* ({ ctx, input }) {
-      const eventQueue: string[] = [];
-
-      let subscription;
       try {
-        subscription = ctx.node.trpc.server.consoleLogs.subscribe(
-          {
-            serverId: input.serverId,
-            userId: ctx.user.id,
-          },
-          {
-            onData(data) {
-              eventQueue.push(data);
-            },
-          }
-        );
-      } catch (err) {
-        throw await handleNodeError(ctx.node, err);
-      }
-
-      try {
-        while (true) {
-          if (eventQueue.length > 0) {
-            yield eventQueue.shift() as string;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 10));
+        for await (const stat of ctx.node.grpc.server.stats({ serverId: input.serverId, userId: ctx.user.id })) {
+          yield stat;
         }
       } catch (err) {
         throw await handleNodeError(ctx.node, err);
-      } finally {
-        try {
-          subscription.unsubscribe();
-        } catch (err) {}
+      }
+    }),
+  consoleLogs: nodeProcedure
+    .input(z.object({ serverId: z.string() }))
+    .subscription(async function* ({ ctx, input }) {
+      try {
+        for await (const line of ctx.node.grpc.server.consoleLogs({ serverId: input.serverId, userId: ctx.user.id })) {
+          yield line.log;
+        }
+      } catch (err) {
+        throw await handleNodeError(ctx.node, err);
       }
     }),
   run: nodeProcedure

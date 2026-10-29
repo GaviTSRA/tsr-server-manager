@@ -1,9 +1,12 @@
 pub mod auth;
 pub mod node;
 pub mod server;
+pub mod server_limits;
 pub mod server_power;
 
 pub mod proto {
+    use std::time::SystemTime;
+
     use bollard::plugin::{ContainerInspectResponse, ContainerStateStatusEnum};
 
     pub mod common {
@@ -11,6 +14,9 @@ pub mod proto {
     }
 
     use common::ContainerStatus;
+
+    use crate::{db::statistic::Statistic, grpc::proto::server::StatsResponse};
+
     impl From<ContainerStateStatusEnum> for ContainerStatus {
         fn from(status: ContainerStateStatusEnum) -> ContainerStatus {
             match status {
@@ -50,5 +56,21 @@ pub mod proto {
     }
     pub mod server_power {
         tonic::include_proto!("server_power");
+    }
+    pub mod server_limits {
+        tonic::include_proto!("server_limits");
+    }
+
+    impl From<Statistic> for StatsResponse {
+        fn from(value: Statistic) -> Self {
+            StatsResponse {
+                server_id: value.server_id.to_string(),
+                timestamp: Some(SystemTime::from(value.timestamp).into()),
+                cpu: value.cpu,
+                ram: value.ram,
+                network_in: value.network_in,
+                network_out: value.network_out,
+            }
+        }
     }
 }

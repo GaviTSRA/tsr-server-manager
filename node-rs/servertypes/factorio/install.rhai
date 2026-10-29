@@ -19,4 +19,9 @@ if target_version != local_version {
     extract_file(archive, ".", 1);
     remove_file(archive);
 }
+
+if !file_exists(SAVENAME) {
+    run_command("bin/x64/factorio", ["--create", SAVENAME]);
+}
+
 ready();

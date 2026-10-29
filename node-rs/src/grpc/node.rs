@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::SystemTime;
 
 use sqlx::types::Json;
 use tonic::{Request, Response, Status};
@@ -8,6 +9,8 @@ use super::proto::node::*;
 use crate::App;
 use crate::db::server::Server;
 use crate::db::server::ServerOptions;
+use crate::db::statistic::Statistic;
+use crate::grpc::proto::node::servers_response::server::ResourceStats;
 
 #[tonic::async_trait]
 impl node_server::Node for App {
@@ -35,14 +38,35 @@ impl node_server::Node for App {
                 None
             };
 
-            // TODO: Missing server stats
+            let statistics = sqlx::query_as!(
+                Statistic,
+                "
+                SELECT * FROM statistics
+                WHERE server_id = $1
+                ORDER BY timestamp DESC
+                LIMIT 50
+            ",
+                server.id
+            )
+            .fetch_all(&self.db)
+            .await
+            .unwrap();
+
+            let stats = statistics
+                .iter()
+                .map(|stats| ResourceStats {
+                    timestamp: Some(SystemTime::from(stats.timestamp).into()),
+                    cpu: stats.cpu as f64,
+                    ram: stats.ram as f64,
+                })
+                .collect::<Vec<ResourceStats>>();
             loaded_servers.push(servers_response::Server {
                 id: server.id.to_string(),
                 container_id: server.container_id.clone(),
                 name: server.name.clone(),
                 status: ContainerStatus::from(inspect) as i32,
                 r#type: server.server_type.clone(),
-                recent_stats: vec![],
+                recent_stats: stats,
             });
         }
         Ok(Response::new(ServersResponse {

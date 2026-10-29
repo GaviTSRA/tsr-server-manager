@@ -10,10 +10,8 @@ message ServersResponse {
     message Server {
         message ResourceStats {
             google.protobuf.Timestamp timestamp = 1;
-            double cpu_usage = 2;
-            double cpu_max = 3;
-            double ram_usage = 4;
-            double ram_max = 5;
+            double cpu = 2;
+            double ram = 4;
         }
 
         string id = 1;

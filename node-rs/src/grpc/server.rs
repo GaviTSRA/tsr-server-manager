@@ -1,8 +1,17 @@
+use std::pin::Pin;
+use std::time::Duration;
+
+use bollard::query_parameters::AttachContainerOptionsBuilder;
+use chrono::Utc;
+use futures::{Stream, StreamExt};
+use tokio::sync::mpsc;
+use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status};
 
 use super::proto::common::{ContainerStatus, ServerRequest};
 use super::proto::server::*;
 use crate::App;
+use crate::db::statistic::Statistic;
 
 #[tonic::async_trait]
 impl server_server::Server for App {
@@ -29,5 +38,123 @@ impl server_server::Server for App {
             r#type: server.server_type,
             status: ContainerStatus::from(inspect) as i32,
         }))
+    }
+
+    type StatsStream = Pin<Box<dyn Stream<Item = Result<StatsResponse, Status>> + Send>>;
+    async fn stats(
+        &self,
+        request: Request<ServerRequest>,
+    ) -> Result<Response<Self::StatsStream>, Status> {
+        let req = request.into_inner();
+        let server = self.resolve_server(&req.server_id).await?;
+
+        let (tx, rx) = mpsc::channel(128);
+
+        let db = self.db.clone();
+        // TODO: Check cleanup
+        tokio::spawn(async move {
+            let initial_stats = sqlx::query_as!(
+                Statistic,
+                "
+                SELECT * FROM statistics
+                WHERE server_id = $1
+                ORDER BY timestamp DESC
+                LIMIT 50;
+                ",
+                &server.id
+            )
+            .fetch_all(&db)
+            .await
+            .unwrap();
+
+            let mut last_timestamp = if let Some(first) = initial_stats.first() {
+                first.timestamp
+            } else {
+                Utc::now()
+            };
+
+            for stat in initial_stats {
+                if tx.send(Ok(stat.into())).await.is_err() {
+                    break;
+                }
+            }
+
+            'poll: loop {
+                let new_stats = sqlx::query_as!(
+                    Statistic,
+                    "
+                    SELECT * FROM statistics
+                    WHERE server_id = $1 AND timestamp > $2
+                    ORDER BY timestamp DESC
+                ",
+                    &server.id,
+                    &last_timestamp
+                )
+                .fetch_all(&db)
+                .await
+                .unwrap();
+
+                if let Some(first) = new_stats.first() {
+                    last_timestamp = first.timestamp
+                }
+
+                for stat in new_stats {
+                    if tx.send(Ok(stat.into())).await.is_err() {
+                        break 'poll;
+                    }
+                }
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        });
+
+        Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
+    }
+
+    type ConsoleLogsStream =
+        Pin<Box<dyn Stream<Item = Result<ConsoleLogsResponse, Status>> + Send>>;
+    async fn console_logs(
+        &self,
+        request: Request<ServerRequest>,
+    ) -> Result<Response<Self::ConsoleLogsStream>, Status> {
+        let req = request.into_inner();
+        let server = self.resolve_server(&req.server_id).await?;
+
+        let container_id = server
+            .container_id
+            .ok_or(Status::not_found("Server has no container"))?;
+
+        let (tx, rx) = mpsc::channel(128);
+
+        let docker = self.docker.clone();
+        tokio::spawn(async move {
+            let mut logs = docker
+                .attach_container(
+                    &container_id,
+                    Some(
+                        AttachContainerOptionsBuilder::new()
+                            .stdout(true)
+                            .logs(true)
+                            .stderr(true)
+                            .stream(true)
+                            .build(),
+                    ),
+                )
+                .await
+                .unwrap();
+
+            while let Some(line) = logs.output.next().await {
+                if tx
+                    .send(Ok(ConsoleLogsResponse {
+                        log: line.unwrap().to_string(),
+                    }))
+                    .await
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+
+        Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
     }
 }

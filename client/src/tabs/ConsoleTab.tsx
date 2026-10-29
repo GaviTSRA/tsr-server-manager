@@ -1,4 +1,4 @@
-import { KeyboardEvent, useEffect, useState } from "react";
+import { KeyboardEvent, useEffect, useMemo, useState } from "react";
 import AnsiToHtml from "ansi-to-html";
 import { trpc } from "../main";
 import { Input } from "../components/Input";
@@ -7,8 +7,7 @@ import { ArrowDown, ArrowUp, Check, Cpu, Rss, Server } from "react-feather";
 import { VictoryArea, VictoryAxis, VictoryChart, VictoryTheme } from "victory";
 import { Error, ErrorType } from "../components/Error";
 import { MoonLoader } from "react-spinners";
-import { inferProcedureOutput } from "@trpc/server";
-import { AppRouter } from "@tsm/server";
+import { StatsResponse } from "@tsm/server";
 import { useServerQueryParams } from "../useServerQueryParams";
 import { Virtuoso } from "react-virtuoso";
 
@@ -18,7 +17,7 @@ export function ConsoleTab({
   logs,
   logsError,
 }: {
-  stats: inferProcedureOutput<AppRouter["server"]["status"]> | undefined;
+  stats: StatsResponse[];
   statsError: ErrorType | null;
   logs: string[];
   logsError: ErrorType | null;
@@ -27,40 +26,49 @@ export function ConsoleTab({
 
   const ansiConverter = new AnsiToHtml();
 
-  const [cpuUsage, setCPUUsage] = useState(0);
-  const [availableCpu, setAvailableCpu] = useState(
+  const [cpuUsage, setCpuUsage] = useState(0);
+  const [cpuLimit, setCpuLimit] = useState(
     undefined as number | undefined
   );
-  const [usedRam, setUsedRam] = useState(0);
-  const [availableRam, setAvailableRam] = useState(
+  const [ramUsage, setRamUsage] = useState(0);
+  const [ramLimit, setRamLimit] = useState(
     undefined as number | undefined
   );
   const [networkIn, setNetworkIn] = useState(0);
   const [networkOut, setNetworkOut] = useState(0);
 
+   const { data: limits } = trpc.server.limits.read.useQuery(
+      { serverId, nodeId },
+      {
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        retry: 1,
+      }
+    );
+
+  useEffect(() => {
+      if (!limits) return;
+      setCpuLimit(limits.cpu * 100);
+      setRamLimit(limits.ram);
+    }, [limits]);
+
   useEffect(() => {
     if (!stats || stats.length === 0) return;
     const latestStats = stats[stats.length - 1];
-    if (latestStats.cpuUsage)
-      setCPUUsage(Math.round(latestStats.cpuUsage * 100) / 100);
-    if (latestStats.cpuCount) setAvailableCpu(latestStats.cpuCount * 100);
-    if (latestStats.ramUsage)
-      setUsedRam(
-        Math.round((latestStats.ramUsage / 1024 / 1024 / 1024) * 100) / 100
+    if (latestStats.cpu)
+      setCpuUsage(Math.round(latestStats.cpu * 100) / 100);
+    if (latestStats.ram)
+      setRamUsage(
+        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100
       );
     if (latestStats.networkIn) {
       setNetworkIn(Math.round(latestStats.networkIn / 1024));
     }
     if (latestStats.networkOut) {
       setNetworkOut(Math.round(latestStats.networkOut / 1024));
-    }
-    if (latestStats.ramAvailable) {
-      setAvailableRam(
-        Math.round((latestStats.ramAvailable / 1024 / 1024 / 1024) * 100) / 100
-      );
-    } else if (latestStats.ramUsage) {
-      setAvailableRam(
-        Math.round((latestStats.ramUsage / 1024 / 1024 / 1024) * 100) / 100
+    }if (!limits || !limits.ram && latestStats.ram) {
+      setRamLimit(
+        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100
       );
     }
   }, [stats]);
@@ -101,6 +109,10 @@ export function ConsoleTab({
       stroke: "#292929",
     },
   };
+
+  const displayedStats = useMemo(() => {
+    return stats.sort((a,b) => (a.timestamp ?? 0) > (b.timestamp ?? 0) ? 1 : -1)
+  },[stats]);
 
   const chartHeight = 230;
 
@@ -186,8 +198,8 @@ export function ConsoleTab({
                   <p className="font-bold">CPU Usage</p>
                   <div className="ml-auto flex flex-row gap-2">
                     <p>{Number.isNaN(cpuUsage) ? 0 : cpuUsage} %</p>
-                    {availableCpu && (
-                      <p className="text-secondary-text">/ {availableCpu} %</p>
+                    {cpuLimit && (
+                      <p className="text-secondary-text">/ {cpuLimit} %</p>
                     )}
                   </div>
                 </div>
@@ -201,17 +213,17 @@ export function ConsoleTab({
                 <VictoryAxis
                   dependentAxis
                   tickValues={
-                    availableCpu
-                      ? range(0, availableCpu, availableCpu >= 400 ? 100 : 50)
+                    cpuLimit
+                      ? range(0, cpuLimit, cpuLimit >= 400 ? 100 : 50)
                       : undefined
                   }
                   tickFormat={(value) => `${value}%`}
                   style={axisStyle}
                 />
                 <VictoryArea
-                  data={stats
-                    .filter((el) => el.cpuUsage !== null)
-                    .map((stat, i) => ({ x: i, y: stat.cpuUsage }))}
+                  data={displayedStats
+                    .filter((el) => el.cpu !== null)
+                    .map((stat, i) => ({ x: i, y: stat.cpu }))}
                   style={{
                     data: {
                       fill: "url(#cpuGradient)",
@@ -229,9 +241,9 @@ export function ConsoleTab({
                   <Server size={20} />
                   <p className="font-bold">RAM Usage</p>
                   <div className="ml-auto flex flex-row gap-2">
-                    <p>{Number.isNaN(usedRam) ? 0 : usedRam} GB</p>
-                    {availableRam && (
-                      <p className="text-secondary-text">/ {availableRam} GB</p>
+                    <p>{Number.isNaN(ramUsage) ? 0 : ramUsage} GB</p>
+                    {ramLimit && (
+                      <p className="text-secondary-text">/ {ramLimit / 1024} GB</p>
                     )}
                   </div>
                 </div>
@@ -246,12 +258,12 @@ export function ConsoleTab({
                   <VictoryAxis
                     dependentAxis
                     tickValues={
-                      availableRam
+                      ramLimit
                         ? range(
                             0,
-                            availableRam * 1024 * 1024 * 1024,
-                            (availableRam * 1024 >= 4096
-                              ? availableRam * 1024 >= 8192
+                            ramLimit * 1024 * 1024,
+                            (ramLimit >= 4096
+                              ? ramLimit >= 8192
                                 ? 2048
                                 : 1024
                               : 512) *
@@ -264,7 +276,7 @@ export function ConsoleTab({
                     style={axisStyle}
                   />
                   <VictoryArea
-                    data={stats.map((stat, i) => ({ x: i, y: stat.ramUsage }))}
+                    data={displayedStats.map((stat, i) => ({ x: i, y: stat.ram }))}
                     style={{
                       data: {
                         fill: "url(#ramGradient)",
@@ -307,7 +319,7 @@ export function ConsoleTab({
                     style={axisStyle}
                   />
                   <VictoryArea
-                    data={stats.map((stat, i) => ({
+                    data={displayedStats.map((stat, i) => ({
                       x: i,
                       y: stat.networkOut,
                     }))}
@@ -320,7 +332,7 @@ export function ConsoleTab({
                     }}
                   />
                   <VictoryArea
-                    data={stats.map((stat, i) => ({
+                    data={displayedStats.map((stat, i) => ({
                       x: i,
                       y: stat.networkIn,
                     }))}

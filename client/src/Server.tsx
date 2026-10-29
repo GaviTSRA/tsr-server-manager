@@ -34,6 +34,7 @@ import { ServerControls } from "./components/ServerControls";
 import { useServerQueryParams } from "./useServerQueryParams";
 import { MinecraftModsTab } from "./tabs/custom/MinecraftMods";
 import { FactorioModsTab } from "./tabs/custom/FactorioMods";
+import { StatsResponse } from "../../server/src/generated/server";
 
 type Tab = {
   id: string;
@@ -124,6 +125,7 @@ export function Server() {
   // const [status, setStatus] = useState("");
   const [statusIcon, setStatusIcon] = useState(null as JSX.Element | null);
   const [logs, setLogs] = useState([] as string[]);
+  const [stats, setStats] = useState([] as StatsResponse[]);
   const [wasOffline, setWasOffline] = useState(
     server ? server.status !== "RUNNING" : false
   );
@@ -168,17 +170,27 @@ export function Server() {
     }
   }, [server]);
 
-  const { data: stats, error: statsError } = trpc.server.status.useQuery(
-    {
-      serverId,
-      nodeId,
-    },
-    {
-      enabled: serverId !== undefined && queryEnabled,
-      retry: 1,
-      refetchInterval: 1000,
-    }
-  );
+  const { error: statsError } =
+    trpc.server.status.useSubscription(
+      { serverId, nodeId },
+      {
+        onData: (data) => {
+          setStats((prev) => {
+            let prevEntries = prev;
+            if (prev.length > 200) {
+              prevEntries = prev.slice(prev.length - 200, prev.length);
+            }
+            return [
+              ...prevEntries,
+              data,
+            ];
+          });
+        },
+        onError: (err) => {
+          console.error(err);
+        },
+      }
+    );
   const { reset: resetLogs, error: logsError } =
     trpc.server.consoleLogs.useSubscription(
       { serverId, nodeId },

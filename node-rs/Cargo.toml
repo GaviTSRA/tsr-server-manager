@@ -19,6 +19,7 @@ serde_json = "1.0.151"
 sqlx = { version = "0.9", features = [ "runtime-tokio", "postgres", "macros", "migrate", "uuid", "chrono", "json", "sqlx-toml" ] }
 tar = "0.4.46"
 tokio = { version = "1.53.1", features = ["rt-multi-thread"] }
+tokio-stream = "0.1.19"
 tonic = "0.14.6"
 tonic-middleware = "0.4.1"
 tonic-prost = "0.14.6"

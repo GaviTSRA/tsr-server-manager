@@ -1,6 +1,12 @@
-CREATE TYPE restart_policy AS ENUM ('no', 'on-failure', 'unless-stopped', 'always');
+DO $$
+BEGIN
+  CREATE TYPE restart_policy AS ENUM ('no', 'on-failure', 'unless-stopped', 'always');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END
+$$;
 
-CREATE TABLE servers (
+CREATE TABLE IF NOT EXISTS servers (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "owner_id" uuid NOT NULL,
   "name" varchar NOT NULL,
@@ -14,3 +20,12 @@ CREATE TABLE servers (
   "restart_retry_count" integer DEFAULT 1 NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS statistics (
+  "server_id" uuid NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  "timestamp" timestamptz NOT NULL,
+  "cpu" real NOT NULL,
+  "ram" bigint NOT NULL,
+  "network_in" bigint NOT NULL,
+  "network_out" bigint NOT NULL,
+  PRIMARY KEY (server_id, "timestamp")
+);

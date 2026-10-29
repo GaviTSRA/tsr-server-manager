@@ -1650,6 +1650,7 @@ dependencies = [
  "sqlx",
  "tar",
  "tokio",
+ "tokio-stream",
  "tonic",
  "tonic-middleware",
  "tonic-prost",
