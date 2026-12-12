@@ -141,7 +141,7 @@ export function ConsoleTab({
           </linearGradient>
         </defs>
       </svg>
-      <div className="bg-neutral-150 border-neutral-400 border-x border-t mt-auto w-full 2xl:w-2/3 h-full rounded-xl flex flex-col relative">
+      <div className="bg-neutral-150 border-neutral-400 border-x border-t mt-auto w-full 2xl:w-2/3 h-full rounded flex flex-col relative">
         {logsError ? (
           <Container className="h-full rounded-b-none!" expanded={true}>
             <Error error={logsError} />
@@ -155,7 +155,7 @@ export function ConsoleTab({
             followOutput="smooth"
             itemContent={(index) => (
               <div
-                className="px-2 font-mono text-sm whitespace-pre-wrap wrap-break-word"
+                className="px-2 font-mono text-xs whitespace-pre-wrap wrap-break-word"
                 dangerouslySetInnerHTML={{
                   __html: ansiConverter.toHtml(logs[index]),
                 }}
@@ -170,9 +170,9 @@ export function ConsoleTab({
             value={command}
             onValueChange={(value) => setCommand(value)}
             onKeyDown={handleKeyDown}
-            className="rounded-bl-lg peer"
+            className="rounded-bl peer"
           />
-          <div className="px-1 flex items-center bg-neutral-300 rounded-br-lg border-b-2 border-neutral-400 peer-focus:border-primary-100 transition-colors duration-300">
+          <div className="px-1 flex items-center bg-neutral-300 rounded-br border-b-2 border-neutral-400 peer-focus:border-primary-100 transition-colors duration-300">
             {runCommand.isPending && <MoonLoader size={20} color="white" />}
             {runCommand.error && (
               <Error error={runCommand.error} size="small" />
@@ -194,7 +194,7 @@ export function ConsoleTab({
               className="p-0!"
               title={
                 <div className="flex flex-row items-center w-full gap-2">
-                  <Cpu size={20} />
+                  <Cpu size={16} />
                   <p className="font-bold">CPU Usage</p>
                   <div className="ml-auto flex flex-row gap-2">
                     <p>{Number.isNaN(cpuUsage) ? 0 : cpuUsage} %</p>
@@ -238,7 +238,7 @@ export function ConsoleTab({
               className="p-0!"
               title={
                 <div className="flex flex-row items-center w-full gap-2">
-                  <Server size={20} />
+                  <Server size={16} />
                   <p className="font-bold">RAM Usage</p>
                   <div className="ml-auto flex flex-row gap-2">
                     <p>{Number.isNaN(ramUsage) ? 0 : ramUsage} GB</p>
@@ -292,7 +292,7 @@ export function ConsoleTab({
               className="p-0!"
               title={
                 <div className="flex flex-row items-center w-full gap-2">
-                  <Rss size={20} />
+                  <Rss size={16} />
                   <p className="font-bold">Network Usage</p>
                   <div className="ml-auto flex flex-row gap-2">
                     <div className="flex flex-row items-center">

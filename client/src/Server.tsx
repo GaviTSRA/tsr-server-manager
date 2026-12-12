@@ -71,14 +71,14 @@ function ServerTab({
         delay: index * 0.02,
       }}
       className={
-        "w-full rounded-sm border-neutral-400 border-l-4 cursor-pointer select-none transition-colors " +
+        "w-full rounded border-neutral-400 border-l-2 cursor-pointer select-none transition-colors text-sm " +
         (selected
           ? "bg-neutral-150 border-l-primary-100"
           : "bg-neutral-200 hover:bg-neutral-300")
       }
     >
       <Link to={`/server/${nodeId}/${serverId}/${tab.id}`} key={tab.id}>
-        <div className="mx-auto flex flex-row gap-2 px-2 py-1">
+        <div className="mx-auto flex flex-row items-center gap-2 px-2 py-1">
           {tab.icon}
           <p>{tab.title}</p>
         </div>
@@ -218,7 +218,7 @@ export function Server() {
       {
         id: "console",
         title: "Console",
-        icon: <Terminal />,
+        icon: <Terminal size={16} />,
         tab: (
           <ConsoleTab
             stats={stats}
@@ -231,57 +231,57 @@ export function Server() {
       {
         id: "files",
         title: "Files",
-        icon: <File />,
+        icon: <File size={16} />,
         tab: <FilesTab />,
       },
       {
         id: "network",
         title: "Network",
-        icon: <ServerIcon />,
+        icon: <ServerIcon size={16} />,
         tab: <NetworkTab />,
       },
       {
         id: "startup",
         title: "Startup",
-        icon: <PlayCircle />,
+        icon: <PlayCircle size={16} />,
         tab: <StartupTab serverType={server?.type} />,
       },
       {
         id: "limits",
         title: "Limits",
-        icon: <Cpu />,
+        icon: <Cpu size={16} />,
         tab: <LimitsTab />,
       },
       {
         id: "users",
         title: "Users",
-        icon: <Users />,
+        icon: <Users size={16} />,
         tab: <UsersTab />,
       },
       {
         id: "logs",
         title: "Logs",
-        icon: <Book />,
+        icon: <Book size={16} />,
         tab: <LogsTab />,
       },
       {
         id: "mc-players",
         title: "Players",
-        icon: <Rss />,
+        icon: <Rss size={16} />,
         tab: <MinecraftPlayersTab server={server} />,
         custom: true,
       },
       {
         id: "mc-mods",
         title: "Mods",
-        icon: <Package />,
+        icon: <Package size={16} />,
         tab: <MinecraftModsTab server={server} />,
         custom: true,
       },
       {
         id: "factorio-mods",
         title: "Mods",
-        icon: <Package />,
+        icon: <Package size={16} />,
         tab: <FactorioModsTab server={server} />,
         custom: true,
       },
@@ -345,7 +345,7 @@ export function Server() {
                 </div>
               )}
             </div>
-            <div className="w-full h-full gap-2 flex flex-col items-center p-2">
+            <div className="w-full h-full gap-1 flex flex-col items-center p-2">
               {tabs
                 .filter((tab) => !tab.custom)
                 .map((data, index) => {
@@ -364,7 +364,7 @@ export function Server() {
               {tabs.filter((tab) => tab.custom && customTabs.includes(tab.id))
                 .length > 0 && (
                 <motion.div
-                  className="w-full flex flex-row gap-2 items-center"
+                  className="w-full flex flex-row gap-1 items-center"
                   initial={{
                     x: -50,
                     opacity: 0,

@@ -22,7 +22,7 @@ export function Input({
   return (
     <input
       className={
-        "p-2 w-full bg-neutral-300 border-b-2 border-neutral-500 focus:border-primary-100 transition-colors duration-300 outline-hidden " +
+        "p-2 text-sm w-full bg-neutral-300 border-b-2 border-neutral-500 focus:border-primary-100 transition-colors duration-300 outline-hidden " +
         className
       }
       onChange={(event) =>

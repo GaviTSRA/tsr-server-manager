@@ -25,13 +25,13 @@ export function ServerControls({
   const killServer = trpc.server.power.kill.useMutation();
 
   const genericClassName =
-    "cursor-pointer bg-neutral-400 rounded-lg px-2 py-1 w-full h-full flex flex-row gap-2 items-center text-center";
+    "cursor-pointer bg-neutral-300 border-neutral-100 border text-sm rounded px-1 py-1 w-full h-full flex flex-row gap-1 items-center text-center transition-colors";
 
   let controls: JSX.Element = <p>Unhandled: {status}</p>;
   if (startServer.isPending || stopServer.isPending || killServer.isPending) {
     controls = (
       <div className={genericClassName + " justify-center"}>
-        <MoonLoader size={20} color={"#fff"} />
+        <MoonLoader size={16} color={"#fff"} />
       </div>
     );
   } else if (
@@ -44,7 +44,7 @@ export function ServerControls({
         onClick={() => startServer.mutate({ serverId, nodeId })}
         className={genericClassName + " hover:bg-green-800"}
       >
-        <Play size={24} />
+        <Play size={16} />
         <p>Start</p>
       </div>
     );
@@ -54,7 +54,7 @@ export function ServerControls({
         onClick={() => stopServer.mutate({ serverId, nodeId })}
         className={genericClassName + " hover:bg-danger"}
       >
-        <Square size={24} />
+        <Square size={16} />
         <p>Stop</p>
       </div>
     );

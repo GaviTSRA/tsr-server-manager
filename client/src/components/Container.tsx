@@ -40,15 +40,15 @@ export function Container({
         className={`${expanded ? "h-full" : "h-fit"} shadow-xl`}
       >
         {title && (
-          <div className="border-neutral-400 border-x border-t rounded-t-lg">
-            <div className="w-full flex flex-row items-center gap-2 px-4 py-2 bg-neutral-200 rounded-t-lg border-b-2 border-neutral-150">
+          <div className="border-neutral-400 border-x border-t rounded-t">
+            <div className="w-full flex flex-row items-center gap-1 px-2 py-1 bg-neutral-200 rounded-t border-b border-neutral-400">
               {title}
             </div>
           </div>
         )}
         <div
-          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b-lg p-2 ${
-            title ? "" : "rounded-t-lg border-t"
+          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b p-1 ${
+            title ? "" : "rounded-t border-t"
           } ${className ?? ""}`}
           ref={innerRef}
         >
@@ -62,7 +62,7 @@ export function Container({
         onClick={onClick}
         className={`${expanded ? "h-full" : "h-fit"} shadow-xl`}
       >
-        <div className="border-neutral-400 bg-neutral-200 border-b-2 border-b-neutral-150 border-x border-t rounded-t-lg flex flex-row gap-4 items-center">
+        <div className="border-neutral-400 bg-neutral-200 border-b-2 border-b-neutral-150 border-x border-t rounded-t flex flex-row gap-4 items-center">
           {props.tabs.map((tabData, index) => (
             <div
               key={index}
@@ -76,7 +76,7 @@ export function Container({
           ))}
         </div>
         <div
-          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b-lg p-2 ${
+          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b p-2 ${
             className ?? ""
           }`}
           ref={innerRef}
