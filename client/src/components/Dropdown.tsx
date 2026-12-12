@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "react-feather";
 
-type DropdownProps = {
-  values: string[];
+export type DropdownProps = {
   onSelect: (value: string) => void;
   placeholder?: string;
   color?: string;
+  values: string[] |  {
+    value: string;
+    label: string;
+    description: string;
+  }[];
   defaultValue?: string;
   render?: (option: string) => JSX.Element;
 };
@@ -25,12 +29,15 @@ export function Dropdown({
     <div onClick={() => setOpen(!open)} className="relative cursor-pointer">
       <div
         className={
-          `flex flex-row items-center select-none p-2 border-1 ${color} ` +
+          `flex flex-row items-center select-none p-2 border ${color} ` +
           (open ? "rounded-t-sm " : "rounded-sm ") +
           (selected ? "" : "text-secondary-text")
         }
       >
-        {selected && render(selected)}
+        {selected && typeof values[0] === "string" && render(selected)}
+        {selected && typeof values[0] !== "string" && (<p>{(values.find(entry => typeof entry !== "string" && entry.value === selected) as {
+          label: string
+        }).label}</p>)}
         <p>{!selected && (placeholder ?? "Select an option...")}</p>
         <div className="ml-auto text-secondary-text">
           {open && <ChevronUp />}
@@ -38,25 +45,47 @@ export function Dropdown({
         </div>
       </div>
       {open && (
-        <div className="absolute w-full shadow-lg border-x-1 border-b-1 border-neutral-500 rounded-b">
+        <div className="absolute w-full shadow-lg border-x border-b border-neutral-500 rounded-b">
           <div
             className="fixed top-0 left-0 w-full h-full z-50"
             onClick={() => setOpen(false)}
           ></div>
-          {values.map((value, index) => (
-            <div
-              className={`relative w-full z-60 cursor-pointer ${color} p-2 last:rounded-b`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-                setSelected(value);
-                onSelect(value);
-              }}
-              key={index}
-            >
-              {render(value)}
-            </div>
-          ))}
+          {values.map((value, index) => {
+            if (typeof value === "string") {
+              return (
+                <div
+                  className={`relative w-full z-60 cursor-pointer ${color} p-2 last:rounded-b`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(false);
+                    setSelected(value);
+                    onSelect(value);
+                  }}
+                  key={index}
+                >
+                  {render(value)}
+                </div>
+              )
+            } else {
+              return (
+                <div
+                  className={`relative w-full z-60 cursor-pointer ${color} px-2 py-1 last:rounded-b`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(false);
+                    setSelected(value.value);
+                    onSelect(value.value);
+                  }}
+                  key={index}
+                >
+                  <div className="flex flex-col">
+                    <p>{value.label}</p>
+                    <p className="text-secondary-text text-sm">{value.description}</p>
+                  </div>
+                </div>
+              )
+            }
+          })}
         </div>
       )}
     </div>

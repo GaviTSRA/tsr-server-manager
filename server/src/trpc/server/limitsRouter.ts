@@ -1,7 +1,6 @@
 import { router, nodeProcedure } from "../trpc";
 import { z } from "zod";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
+import { LimitsReadResponse, RestartPolicy } from "../../generated/server_limits";
 
 export const limitsRouter = router({
   read: nodeProcedure
@@ -14,10 +13,10 @@ export const limitsRouter = router({
     })
     .input(z.object({ serverId: z.string() }))
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["limits"]["read"]>>()
+      z.custom<LimitsReadResponse>()
     )
     .query(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.limits.read.query({
+      return await ctx.node.grpc.server.limits.read({
         serverId: input.serverId,
         userId: ctx.user.id,
       });
@@ -31,18 +30,17 @@ export const limitsRouter = router({
       },
     })
     .input(
-      z.custom<
-        Omit<
-          inferProcedureInput<NodeRouter["server"]["limits"]["write"]>,
-          "userId"
-        >
-      >()
-    )
-    .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["limits"]["write"]>>()
+      z.object({
+        serverId: z.string(),
+        cpu: z.number().optional(),
+        ram: z.number().optional(),
+        restartPolicy: z.nativeEnum(RestartPolicy).optional(),
+        restartRetryCount: z.number().optional()
+      })
     )
     .mutation(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.limits.write.mutate({
+      console.info(input)
+      return await ctx.node.grpc.server.limits.write({
         ...input,
         userId: ctx.user.id,
       });

@@ -1,0 +1,34 @@
+syntax = "proto3";
+package server_limits;
+
+import "google/protobuf/empty.proto";
+
+import "common.proto";
+
+enum RestartPolicy {
+    NO = 0;
+    UNLESS_STOPPED = 1;
+    ON_FAILURE = 2;
+    ALWAYS = 3;
+}
+
+message LimitsReadResponse {
+    float cpu = 1;
+    int32 ram = 2;
+    RestartPolicy restart_policy = 3;
+    int32 restart_retry_count = 4;
+}
+
+message LimitsWriteRequest {
+    string server_id = 1;
+    string user_id = 2;
+    optional float cpu = 3;
+    optional int32 ram = 4;
+    optional RestartPolicy restart_policy = 5;
+    optional int32 restart_retry_count = 6;
+}
+
+service ServerLimits {
+    rpc Read (common.ServerRequest) returns (LimitsReadResponse);
+    rpc Write (LimitsWriteRequest) returns (google.protobuf.Empty);
+}

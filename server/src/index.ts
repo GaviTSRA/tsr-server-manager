@@ -25,7 +25,8 @@ if (typeof global !== "undefined") {
 
 export type { AppRouter } from "./trpc/router";
 export type { Permission, ServerType } from "@tsm/node";
-export type { StatsResponse } from "./generated/server"
+export type { StatsResponse } from "./generated/server";
+export type { RestartPolicy } from "./generated/server_limits";
 
 export const db = drizzle(process.env.DATABASE_URL!, { schema });
 export const nodes: { [id: string]: ConnectedNode } = {};

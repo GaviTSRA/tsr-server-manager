@@ -33,6 +33,7 @@ fn main() {
                 "../proto/auth.proto",
                 "../proto/server.proto",
                 "../proto/server_power.proto",
+                "../proto/server_limits.proto",
             ],
             &["../proto"],
         )

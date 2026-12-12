@@ -1,4 +1,4 @@
-import { Dropdown } from "./Dropdown";
+import { Dropdown, DropdownProps } from "./Dropdown";
 import { Error } from "./Error";
 import { MoonLoader } from "react-spinners";
 import { useEffect, useState } from "react";
@@ -17,22 +17,19 @@ type ErrorType = TRPCClientErrorLike<{
 export function UpsertDropdown({
   label,
   description,
-  value,
   mutate,
   error,
   fetching,
   success,
-  values,
+  ...dropdownProps
 }: {
   label: string;
   description?: string;
-  value: string;
-  values: string[];
   mutate: (value: string) => void;
   error?: ErrorType | null;
   fetching: boolean;
   success: boolean;
-}): JSX.Element {
+} & Omit<DropdownProps, 'onSelect'>): JSX.Element {
   const [edited, setEdited] = useState(false);
   const [internalError, setInternalError] = useState(
     undefined as ErrorType | undefined | null
@@ -79,12 +76,11 @@ export function UpsertDropdown({
     >
       <p className="text-secondary-text mb-2">{description}</p>
       <Dropdown
-        defaultValue={value}
         onSelect={(value) => {
           setEdited(true);
           mutate(value);
         }}
-        values={values}
+        {...dropdownProps}
       />
     </Container>
   );

@@ -5,6 +5,7 @@ import { Error } from "../components/Error";
 import { UpsertInput } from "../components/UpsertInput";
 import { UpsertDropdown } from "../components/UpsertDropdown";
 import { useServerQueryParams } from "../useServerQueryParams";
+import { RestartPolicy } from "@tsm/server";
 
 export function LimitsTab() {
   const { nodeId, serverId } = useServerQueryParams();
@@ -21,7 +22,7 @@ export function LimitsTab() {
   const [cpuLimit, setCpuLimit] = useState(null as number | null);
   const [ramLimit, setRamLimit] = useState(null as number | null);
   const [restartPolicy, setRestartPolicy] = useState(
-    null as "no" | "on-failure" | "unless-stopped" | "always" | null
+    null as RestartPolicy | null
   );
   const [restartRetryCount, setRestartRetryCount] = useState(
     null as number | null
@@ -57,7 +58,7 @@ export function LimitsTab() {
           type="text"
           mutate={(value) =>
             writeLimits.mutate({
-              cpuLimit: Number.parseFloat(value),
+              cpu: Number.parseFloat(value),
               serverId,
               nodeId,
             })
@@ -73,7 +74,7 @@ export function LimitsTab() {
           type="number"
           mutate={(value) =>
             writeLimits.mutate({
-              ramLimit: Number.parseInt(value),
+              ram: Number.parseInt(value),
               serverId,
               nodeId,
             })
@@ -86,16 +87,32 @@ export function LimitsTab() {
       <div className="flex flex-col gap-2 w-full lg:w-1/2">
         <UpsertDropdown
           label="Restart Policy"
-          description="The restart policy to use. no means not to restart, on-failure means to restart when there is a bad exit code, unless-stopped means to restart when the server wasn't stopped by the user and always means to always restart the container"
-          values={["no", "on-failure", "unless-stopped", "always"]}
-          value={restartPolicy}
+          description="The restart policy to use"
+          values={
+            [
+              {
+                value: "NO",
+                label: "No",
+                description: "Do not restart"
+              }, {
+                value: "ON_FAILURE",
+                label: "On Failure",
+                description: "Restart when the process ends with a bad exit code"
+              }, {
+                value: "UNLESS_STOPPED",
+                label: "Unless Stopped",
+                description: "Restart when the server wasn't stopped by the user"
+              }, {
+                value: "ALWAYS",
+                label: "Always",
+                description: "Always restart"
+              }
+            ]
+          }
+          defaultValue={restartPolicy}
           mutate={(value) =>
             writeLimits.mutate({
-              restartPolicy: value as
-                | "no"
-                | "on-failure"
-                | "unless-stopped"
-                | "always",
+              restartPolicy: value as RestartPolicy,
               serverId,
               nodeId,
             })
