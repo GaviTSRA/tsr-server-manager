@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS servers (
   "name" varchar NOT NULL,
   "server_type" varchar NOT NULL,
   "container_id" varchar,
+  "needs_recreate" boolean NOT NULL DEFAULT false,
   "options" json NOT NULL,
   "ports" integer[] NOT NULL,
   "cpu_limit" real NOT NULL,

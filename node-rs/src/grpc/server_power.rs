@@ -27,8 +27,34 @@ impl server_power_server::ServerPower for State {
         };
 
         let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
+        let mut server = resolve_server(&self, &req.server_id).await?;
         let server_type = resolve_server_type(&self, &server).await?;
+
+        if server.needs_recreate
+            && let Some(container_id) = &server.container_id
+        {
+            docker
+                .remove_container(&container_id, None)
+                .await
+                .or_else(|err| {
+                    Err(Status::internal(format!(
+                        "Failed to remove container: {err}"
+                    )))
+                })?;
+            sqlx::query!(
+                "UPDATE servers SET container_id = NULL, needs_recreate = false WHERE id = $1",
+                server.id
+            )
+            .execute(&db)
+            .await
+            .or_else(|err| {
+                Err(Status::internal(format!(
+                    "Failed to update server data: {err}"
+                )))
+            })?;
+            server.container_id = None;
+            server.needs_recreate = false;
+        }
 
         let container_id = match server.container_id {
             Some(container_id) => container_id,

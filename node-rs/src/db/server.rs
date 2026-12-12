@@ -32,6 +32,7 @@ pub struct Server {
     pub name: String,
     pub server_type: String,
     pub container_id: Option<String>,
+    pub needs_recreate: bool,
     pub options: ServerOptions,
     pub ports: Vec<i32>,
     pub cpu_limit: f32,

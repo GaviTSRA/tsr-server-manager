@@ -63,7 +63,8 @@ impl server_limits_server::ServerLimits for State {
             SET cpu_limit = COALESCE($1, cpu_limit),
                 ram_limit = COALESCE($2, ram_limit),
                 restart_policy = COALESCE($3, restart_policy),
-                restart_retry_count = COALESCE($4, restart_retry_count)
+                restart_retry_count = COALESCE($4, restart_retry_count),
+                needs_recreate = true
             WHERE id = $5
             ",
             req.cpu,
