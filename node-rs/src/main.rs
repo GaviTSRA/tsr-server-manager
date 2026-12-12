@@ -1,11 +1,14 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use bollard::Docker;
 use dotenvy::dotenv;
 use sqlx::postgres::PgPoolOptions;
-use sqlx::{Pool, Postgres, query_as};
-use tonic::Status;
+use sqlx::{Pool, Postgres};
+use tokio::sync::Mutex;
+use tokio::task::JoinHandle;
 use tonic_middleware::InterceptorFor;
 
-use crate::db::server::Server;
 use crate::grpc::proto::auth::auth_server::AuthServer;
 use crate::grpc::proto::node::node_server::NodeServer;
 use crate::grpc::proto::server::server_server::ServerServer;
@@ -17,6 +20,8 @@ mod db;
 mod grpc;
 mod middleware;
 mod server_types;
+mod server_util;
+mod server_watch;
 
 #[derive(Clone)]
 pub struct App {
@@ -24,33 +29,10 @@ pub struct App {
     server_types: Vec<ServerType>,
     password: String,
     docker: Docker,
+    watch_tasks: HashMap<String, Arc<JoinHandle<()>>>,
 }
 
-impl App {
-    async fn resolve_server(&self, server_id: &str) -> Result<Server, Status> {
-        let server = query_as!(
-            Server,
-            "SELECT * FROM servers WHERE id = $1",
-            uuid::Uuid::parse_str(server_id).or(Err(Status::invalid_argument("Malformed uuid")))?
-        )
-        .fetch_one(&self.db)
-        .await
-        .or(Err(Status::not_found("Failed to requests server")))?;
-
-        Ok(server)
-    }
-
-    fn resolve_server_type(&self, server: &Server) -> Result<&ServerType, Status> {
-        match self
-            .server_types
-            .iter()
-            .find(|server_type| server_type.manifest.id == server.server_type)
-        {
-            Some(server_type) => Ok(server_type),
-            None => Err(Status::internal("Failed to find server type")),
-        }
-    }
-}
+type State = Arc<Mutex<App>>;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -78,14 +60,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Loaded {} server types", server_types.len());
 
     let addr = "0.0.0.0:8772".parse().unwrap();
-    let app = App {
+    let app = Arc::new(Mutex::new(App {
         db,
         server_types,
         password: "PASSWORD".to_string(),
         docker,
-    };
+        watch_tasks: HashMap::new(),
+    }));
 
-    let auth_interceptor = middleware::auth::AuthInterceptor::new(app.password.clone());
+    let password = app.lock().await.password.clone();
+    let auth_interceptor = middleware::auth::AuthInterceptor::new(password.clone());
 
     println!("Hosting...");
     tonic::transport::Server::builder()

@@ -10,24 +10,25 @@ use tonic::{Request, Response, Status};
 
 use super::proto::common::{ContainerStatus, ServerRequest};
 use super::proto::server::*;
-use crate::App;
+use crate::State;
 use crate::db::statistic::Statistic;
+use crate::server_util::resolve_server;
 
 #[tonic::async_trait]
-impl server_server::Server for App {
+impl server_server::Server for State {
     async fn info(
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<ServerInfoResponse>, Status> {
+        let docker = {
+            let app = self.lock().await;
+            app.docker.clone()
+        };
+
         let req = request.into_inner();
-        let server = self.resolve_server(&req.server_id).await?;
+        let server = resolve_server(&self, &req.server_id).await?;
         let inspect = if let Some(container_id) = &server.container_id {
-            Some(
-                self.docker
-                    .inspect_container(container_id, None)
-                    .await
-                    .unwrap(),
-            )
+            Some(docker.inspect_container(container_id, None).await.unwrap())
         } else {
             None
         };
@@ -45,12 +46,16 @@ impl server_server::Server for App {
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<Self::StatsStream>, Status> {
+        let db = {
+            let app = self.lock().await;
+            app.db.clone()
+        };
+
         let req = request.into_inner();
-        let server = self.resolve_server(&req.server_id).await?;
+        let server = resolve_server(&self, &req.server_id).await?;
 
         let (tx, rx) = mpsc::channel(128);
 
-        let db = self.db.clone();
         // TODO: Check cleanup
         tokio::spawn(async move {
             let initial_stats = sqlx::query_as!(
@@ -116,8 +121,13 @@ impl server_server::Server for App {
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<Self::ConsoleLogsStream>, Status> {
+        let docker = {
+            let app = self.lock().await;
+            app.docker.clone()
+        };
+
         let req = request.into_inner();
-        let server = self.resolve_server(&req.server_id).await?;
+        let server = resolve_server(&self, &req.server_id).await?;
 
         let container_id = server
             .container_id
@@ -125,7 +135,7 @@ impl server_server::Server for App {
 
         let (tx, rx) = mpsc::channel(128);
 
-        let docker = self.docker.clone();
+        let docker = docker.clone();
         tokio::spawn(async move {
             let mut logs = docker
                 .attach_container(
