@@ -15,6 +15,7 @@ use crate::grpc::proto::server::server_server::ServerServer;
 use crate::grpc::proto::server_limits::server_limits_server::ServerLimitsServer;
 use crate::grpc::proto::server_power::server_power_server::ServerPowerServer;
 use crate::server_types::{ServerType, load_server_types};
+use crate::server_watch::resume_watch_tasks;
 
 mod db;
 mod grpc;
@@ -60,7 +61,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Loaded {} server types", server_types.len());
 
     let addr = "0.0.0.0:8772".parse().unwrap();
-    let app = Arc::new(Mutex::new(App {
+    let state = Arc::new(Mutex::new(App {
         db,
         server_types,
         password: "PASSWORD".to_string(),
@@ -68,26 +69,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         watch_tasks: HashMap::new(),
     }));
 
-    let password = app.lock().await.password.clone();
+    println!("Resuming watch tasks...");
+    resume_watch_tasks(&state).await;
+    {
+        let app = state.lock().await;
+        println!("Resumed {} watch tasks", app.watch_tasks.len());
+    }
+
+    let password = state.lock().await.password.clone();
     let auth_interceptor = middleware::auth::AuthInterceptor::new(password.clone());
 
     println!("Hosting...");
     tonic::transport::Server::builder()
-        .add_service(AuthServer::new(app.clone()))
+        .add_service(AuthServer::new(state.clone()))
         .add_service(InterceptorFor::new(
-            NodeServer::new(app.clone()),
+            NodeServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .add_service(InterceptorFor::new(
-            ServerServer::new(app.clone()),
+            ServerServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .add_service(InterceptorFor::new(
-            ServerPowerServer::new(app.clone()),
+            ServerPowerServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .add_service(InterceptorFor::new(
-            ServerLimitsServer::new(app.clone()),
+            ServerLimitsServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .serve(addr)

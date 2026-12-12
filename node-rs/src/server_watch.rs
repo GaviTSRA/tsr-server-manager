@@ -1,17 +1,25 @@
 use std::sync::Arc;
 
-use bollard::{query_parameters::StatsOptionsBuilder};
+use bollard::{plugin::ContainerStateStatusEnum, query_parameters::StatsOptionsBuilder};
 use uuid::Uuid;
 use tokio_stream::StreamExt;
 
-use crate::State;
+use crate::{State, db::server::Server};
 
 
 pub async fn watch_server(state: &State, container_id: String, server_id: Uuid) {
-    let (docker, db) = {
+    let (docker, db, task) = {
         let app = state.lock().await;
-        (app.docker.clone(), app.db.clone())
+        (app.docker.clone(), app.db.clone(), app.watch_tasks.get(&container_id).cloned())
     };
+
+    if let Some(task) = task {
+        task.abort();
+        {
+            let mut app = state.lock().await;
+            app.watch_tasks.remove(&container_id);
+        }
+    }
 
     let container = container_id.clone();
     let task = tokio::task::spawn(async move {
@@ -78,4 +86,23 @@ pub async fn watch_server(state: &State, container_id: String, server_id: Uuid) 
 
     let mut app = state.lock().await;
     app.watch_tasks.insert(container, Arc::new(task));
+}
+
+pub async fn resume_watch_tasks(state: &State) {
+    let (docker, db) = {
+        let app = state.lock().await;
+        (app.docker.clone(), app.db.clone())
+    };
+    let servers = sqlx::query_as!(Server, "SELECT * FROM servers")
+        .fetch_all(&db)
+        .await
+        .unwrap();
+    for server in servers {
+        if let Some(container_id) = &server.container_id {
+            let inspect = docker.inspect_container(container_id, None).await.unwrap();
+            if inspect.state.unwrap().status.unwrap() == ContainerStateStatusEnum::RUNNING {
+                watch_server(&state, container_id.to_owned(), server.id).await;
+            }
+        }
+    }
 }
