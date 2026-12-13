@@ -47,7 +47,7 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
 
   function setOption(id: string, value: string) {
     if (!options) return;
-    const newOptions = options;
+    const newOptions = options.options;
     newOptions[id] = value;
     writeStartup.mutate(
       { serverId: serverId, options: newOptions, nodeId },
@@ -62,11 +62,11 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
       {Object.entries(type.options).map(([id, option]) => {
         return (
           <div key={id}>
-            {option.type === "string" ? (
+            {option.type === "STRING" ? (
               <UpsertInput
                 label={option.name}
                 description={option.description}
-                value={options[id]}
+                value={options.options[id]}
                 type="text"
                 mutate={(value) => setOption(id, value)}
                 error={writeStartup.error}
@@ -76,7 +76,7 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
             ) : (
               <div className="hidden"></div>
             )}
-            {option.type === "enum" ? (
+            {option.type === "ENUM" ? (
               <UpsertDropdown
                 label={option.name}
                 description={option.description}
@@ -84,7 +84,7 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
                 mutate={(value) => {
                   setOption(id, value);
                 }}
-                value={options[id]}
+                defaultValue={options.options[id]}
                 error={writeStartup.error}
                 fetching={writeStartup.isPending}
                 success={writeStartup.isSuccess}

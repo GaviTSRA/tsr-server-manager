@@ -1,0 +1,21 @@
+syntax = "proto3";
+package server_startup;
+
+import "google/protobuf/empty.proto";
+
+import "common.proto";
+
+message StartupReadResponse {
+     map<string, string> options = 1;
+}
+
+message StartupWriteRequest {
+    string server_id = 1;
+    string user_id = 2;
+     map<string, string> options = 3;
+}
+
+service ServerStartup {
+    rpc Read (common.ServerRequest) returns (StartupReadResponse);
+    rpc Write (StartupWriteRequest) returns (google.protobuf.Empty);
+}

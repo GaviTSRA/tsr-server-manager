@@ -1,7 +1,6 @@
 import { nodeProcedure, router } from "../trpc";
 import { z } from "zod";
-import { NodeRouter } from "@tsm/node";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
+import { StartupReadResponse, StartupWriteRequest } from "../../generated/server_startup";
 
 export const startupRouter = router({
   read: nodeProcedure
@@ -18,10 +17,10 @@ export const startupRouter = router({
       })
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["startup"]["read"]>>()
+      z.custom<StartupReadResponse>()
     )
     .query(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.startup.read.query({
+      return await ctx.node.grpc.server.startup.read({
         serverId: input.serverId,
         userId: ctx.user.id,
       });
@@ -37,16 +36,13 @@ export const startupRouter = router({
     .input(
       z.custom<
         Omit<
-          inferProcedureInput<NodeRouter["server"]["startup"]["write"]>,
+          StartupWriteRequest,
           "userId"
         >
       >()
     )
-    .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["startup"]["write"]>>()
-    )
     .mutation(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.startup.write.mutate({
+      return await ctx.node.grpc.server.startup.write({
         ...input,
         userId: ctx.user.id,
       });

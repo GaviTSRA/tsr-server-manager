@@ -3,6 +3,7 @@ pub mod node;
 pub mod server;
 pub mod server_limits;
 pub mod server_power;
+pub mod server_startup;
 
 pub mod proto {
     use std::time::SystemTime;
@@ -59,6 +60,9 @@ pub mod proto {
     }
     pub mod server_limits {
         tonic::include_proto!("server_limits");
+    }
+    pub mod server_startup {
+        tonic::include_proto!("server_startup");
     }
 
     impl From<Statistic> for StatsResponse {

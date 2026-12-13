@@ -55,8 +55,6 @@ impl server_limits_server::ServerLimits for State {
             None
         };
 
-        println!("{req:?}");
-
         sqlx::query!(
             "
             UPDATE servers

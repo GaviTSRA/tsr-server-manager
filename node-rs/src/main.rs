@@ -14,6 +14,7 @@ use crate::grpc::proto::node::node_server::NodeServer;
 use crate::grpc::proto::server::server_server::ServerServer;
 use crate::grpc::proto::server_limits::server_limits_server::ServerLimitsServer;
 use crate::grpc::proto::server_power::server_power_server::ServerPowerServer;
+use crate::grpc::proto::server_startup::server_startup_server::ServerStartupServer;
 use crate::server_types::{ServerType, load_server_types};
 use crate::server_watch::resume_watch_tasks;
 
@@ -96,6 +97,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ))
         .add_service(InterceptorFor::new(
             ServerLimitsServer::new(state.clone()),
+            auth_interceptor.clone(),
+        ))
+        .add_service(InterceptorFor::new(
+            ServerStartupServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .serve(addr)
