@@ -35,6 +35,7 @@ fn main() {
                 "../proto/server_power.proto",
                 "../proto/server_limits.proto",
                 "../proto/server_startup.proto",
+                "../proto/server_network.proto",
             ],
             &["../proto"],
         )

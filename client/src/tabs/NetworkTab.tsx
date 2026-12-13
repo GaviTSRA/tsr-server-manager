@@ -39,7 +39,7 @@ export function NetworkTab() {
 
   return (
     <div className="flex gap-2">
-      {ports.map((port) => {
+      {ports.ports.map((port) => {
         return (
           <Container
             className="px-4 flex items-center gap-2 rounded-sm bg-neutral-200"
@@ -51,7 +51,7 @@ export function NetworkTab() {
               onClick={() =>
                 writePorts.mutate(
                   {
-                    ports: [...ports.filter((el) => el !== port)],
+                    ports: [...ports.ports.filter((el) => el !== port)],
                     serverId,
                     nodeId,
                   },
@@ -78,7 +78,7 @@ export function NetworkTab() {
             if (!newPort) return;
             writePorts.mutate(
               {
-                ports: [...ports, newPort],
+                ports: [...ports.ports, Number.parseInt(newPort)],
                 serverId,
                 nodeId,
               },

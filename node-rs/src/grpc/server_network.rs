@@ -1,0 +1,51 @@
+use tonic::{Request, Response, Status};
+
+use super::proto::common::ServerRequest;
+use crate::{
+    State,
+    grpc::proto::server_network::{
+        NetworkReadResponse, NetworkWriteRequest, server_network_server,
+    },
+    server_util::resolve_server,
+};
+
+#[tonic::async_trait]
+impl server_network_server::ServerNetwork for State {
+    async fn read(
+        &self,
+        request: Request<ServerRequest>,
+    ) -> Result<Response<NetworkReadResponse>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+
+        Ok(Response::new(NetworkReadResponse {
+            ports: server.ports,
+        }))
+    }
+
+    async fn write(&self, request: Request<NetworkWriteRequest>) -> Result<Response<()>, Status> {
+        let db = {
+            let app = self.lock().await;
+            app.db.clone()
+        };
+
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+
+        sqlx::query!(
+            "
+            UPDATE servers
+            SET ports = $1,
+                needs_recreate = true
+            WHERE id = $2
+            ",
+            &req.ports,
+            server.id
+        )
+        .execute(&db)
+        .await
+        .or(Err(Status::internal("Failed to update server")))?;
+
+        Ok(Response::new(()))
+    }
+}

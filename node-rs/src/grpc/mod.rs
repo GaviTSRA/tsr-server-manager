@@ -2,6 +2,7 @@ pub mod auth;
 pub mod node;
 pub mod server;
 pub mod server_limits;
+pub mod server_network;
 pub mod server_power;
 pub mod server_startup;
 
@@ -63,6 +64,9 @@ pub mod proto {
     }
     pub mod server_startup {
         tonic::include_proto!("server_startup");
+    }
+    pub mod server_network {
+        tonic::include_proto!("server_network");
     }
 
     impl From<Statistic> for StatsResponse {

@@ -1,0 +1,21 @@
+syntax = "proto3";
+package server_network;
+
+import "google/protobuf/empty.proto";
+
+import "common.proto";
+
+message NetworkReadResponse {
+    repeated int32 ports = 1;
+}
+
+message NetworkWriteRequest {
+    string server_id = 1;
+    string user_id = 2;
+    repeated int32 ports = 3;
+}
+
+service ServerNetwork {
+    rpc Read (common.ServerRequest) returns (NetworkReadResponse);
+    rpc Write (NetworkWriteRequest) returns (google.protobuf.Empty);
+}

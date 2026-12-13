@@ -1,7 +1,6 @@
 import { nodeProcedure, router } from "../trpc";
 import { z } from "zod";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
+import { NetworkReadResponse, NetworkWriteRequest } from "../../generated/server_network";
 
 export const networkRouter = router({
   read: nodeProcedure
@@ -14,10 +13,10 @@ export const networkRouter = router({
     })
     .input(z.object({ serverId: z.string() }))
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["network"]["read"]>>()
+      z.custom<NetworkReadResponse>()
     )
     .query(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.network.read.query({
+      return await ctx.node.grpc.server.network.read({
         serverId: input.serverId,
         userId: ctx.user.id,
       });
@@ -33,16 +32,13 @@ export const networkRouter = router({
     .input(
       z.custom<
         Omit<
-          inferProcedureInput<NodeRouter["server"]["network"]["write"]>,
+          NetworkWriteRequest,
           "userId"
         >
       >()
     )
-    .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["network"]["write"]>>()
-    )
     .mutation(async ({ ctx, input }) => {
-      return await ctx.node.trpc.server.network.write.mutate({
+      return await ctx.node.grpc.server.network.write({
         ...input,
         userId: ctx.user.id,
       });
