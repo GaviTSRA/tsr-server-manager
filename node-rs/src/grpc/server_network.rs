@@ -6,7 +6,7 @@ use crate::{
     grpc::proto::server_network::{
         NetworkReadResponse, NetworkWriteRequest, server_network_server,
     },
-    server_util::resolve_server,
+    server_util::{log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -45,6 +45,15 @@ impl server_network_server::ServerNetwork for State {
         .execute(&db)
         .await
         .or(Err(Status::internal("Failed to update server")))?;
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            format!("Update network config: {:?}", req.ports),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }

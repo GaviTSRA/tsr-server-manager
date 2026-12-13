@@ -14,7 +14,7 @@ use tonic::{Request, Response, Status};
 use super::proto::common::ServerRequest;
 use super::proto::server_power::*;
 use crate::db::restart_policy;
-use crate::server_util::{resolve_server, resolve_server_type};
+use crate::server_util::{log, resolve_server, resolve_server_type};
 use crate::server_watch::watch_server;
 use crate::{State, db};
 
@@ -211,6 +211,8 @@ impl server_power_server::ServerPower for State {
 
         watch_server(&self, container_id.clone(), server.id.clone()).await;
 
+        log(&self, server.id, &req.user_id, "Start server".into(), true).await?;
+
         // TODO: Send log events
         Ok(Response::new(()))
     }
@@ -232,6 +234,15 @@ impl server_power_server::ServerPower for State {
             .restart_container(&container_id, None)
             .await
             .or_else(|err| Err(Status::internal(format!("Failed to restart server: {err}"))))?;
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            "Restart server".into(),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }
@@ -275,6 +286,8 @@ impl server_power_server::ServerPower for State {
             .await
             .or_else(|err| Err(Status::internal(format!("Failed to stop server: {err}"))))?;
 
+        log(&self, server.id, &req.user_id, "Stop server".into(), true).await?;
+
         Ok(Response::new(()))
     }
 
@@ -294,6 +307,8 @@ impl server_power_server::ServerPower for State {
             .kill_container(&container_id, None)
             .await
             .or_else(|err| Err(Status::internal(format!("Failed to kill server: {err}"))))?;
+
+        log(&self, server.id, &req.user_id, "Kill server".into(), true).await?;
 
         Ok(Response::new(()))
     }

@@ -15,12 +15,10 @@ import { Check, X } from "react-feather";
 import { useServerQueryParams } from "../useServerQueryParams";
 
 type Log = {
-  user: {
-    name: string;
-  };
-  success: boolean;
-  date: Date;
+  timestamp: Date | undefined;
+  user: string;
   log: string;
+  success: boolean;
 };
 
 export function LogsTab() {
@@ -44,27 +42,27 @@ export function LogsTab() {
         cell: (cell) => (
           <div>
             {cell.getValue() ? (
-              <Check className="text-success" />
+              <Check className="text-success" size={16} />
             ) : (
-              <X className="text-danger" />
+              <X className="text-danger" size={16} />
             )}
           </div>
         ),
       }),
-      columnHelper.accessor("user.name", {
+      columnHelper.accessor("user", {
         size: 120,
         header: () => <p className="py-1">User</p>,
-        cell: (cell) => <p className="px-2">{cell.getValue()}</p>,
+        cell: (cell) => cell.getValue(),
       }),
-      columnHelper.accessor("date", {
+      columnHelper.accessor("timestamp", {
         size: 180,
         header: () => <p>Date</p>,
-        cell: (cell) => new Date(cell.getValue()).toLocaleString(),
+        cell: (cell) => new Date(cell.getValue()!).toLocaleString(),
       }),
       columnHelper.accessor("log", {
-        size: 800,
+        size: 600,
         header: () => <p>Log</p>,
-        cell: (cell) => cell.getValue(),
+        cell: (cell) =>cell.getValue(),
       }),
     ],
     [columnHelper]
@@ -82,7 +80,6 @@ export function LogsTab() {
   //The virtualizer needs to know the scrollable container element
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
-  console.info(rows.length);
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     estimateSize: () => 33, //estimate row height for accurate scrollbar dragging
@@ -122,28 +119,15 @@ export function LogsTab() {
                 return (
                   <th
                     key={header.id}
-                    className="flex items-center border-r-2 h-full last:border-r-0 border-neutral-200 px-2 py-1"
+                    className="flex items-center text-sm border-r h-full last:border-r-0 border-neutral-100 px-2 py-1"
                     style={{
                       width: header.getSize(),
                     }}
                   >
-                    <div
-                      {...{
-                        className: header.column.getCanSort()
-                          ? "cursor-pointer select-none"
-                          : "",
-                        onClick: header.column.getToggleSortingHandler(),
-                      }}
-                    >
                       {flexRender(
                         header.column.columnDef.header,
                         header.getContext()
                       )}
-                      {{
-                        asc: " 🔼",
-                        desc: " 🔽",
-                      }[header.column.getIsSorted() as string] ?? null}
-                    </div>
                   </th>
                 );
               })}
@@ -163,7 +147,7 @@ export function LogsTab() {
                 data-index={virtualRow.index}
                 ref={(node) => rowVirtualizer.measureElement(node)}
                 key={row.id}
-                className="flex absolute w-full border-b-2 last:border-b-0 border-neutral-300"
+                className="flex absolute w-full border-b last:border-b-0 border-neutral-100"
                 style={{
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
@@ -172,12 +156,12 @@ export function LogsTab() {
                   return (
                     <td
                       key={cell.id}
-                      className="flex items-center border-r-2 last:border-r-0 border-neutral-300 px-1 py-1"
+                      className="flex text-xs items-center border-r last:border-r-0 border-neutral-100 px-[6px] py-[3px]"
                       style={{
                         width: cell.column.getSize(),
                       }}
                     >
-                      {flexRender(
+                      {flexRender(  
                         cell.column.columnDef.cell,
                         cell.getContext()
                       )}

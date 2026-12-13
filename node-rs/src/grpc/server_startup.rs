@@ -10,7 +10,7 @@ use crate::{
     grpc::proto::server_startup::{
         StartupReadResponse, StartupWriteRequest, server_startup_server,
     },
-    server_util::resolve_server,
+    server_util::{log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -61,6 +61,15 @@ impl server_startup_server::ServerStartup for State {
         .execute(&db)
         .await
         .or(Err(Status::internal("Failed to update server")))?;
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            format!("Update startup config: {:?}", req.options),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }

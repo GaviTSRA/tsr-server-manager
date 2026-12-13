@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { nodeProcedure, router } from "../trpc";
-import { inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
+import { LogsReadResponse } from "../../generated/server_logs";
 
 export const logsRouter = router({
   read: nodeProcedure
@@ -14,16 +13,17 @@ export const logsRouter = router({
     })
     .input(z.object({ serverId: z.string() }))
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["logs"]["read"]>>()
+      z.custom<Omit<LogsReadResponse["entries"][number], 'user_id'> & { user: string }>().array()
     )
     .query(async ({ ctx, input }) => {
-      const data = await ctx.node.trpc.server.logs.read.query({
+      let users = await ctx.db.query.User.findMany();
+      let response = await ctx.node.grpc.server.logs.read({
         serverId: input.serverId,
         userId: ctx.user.id,
       });
-      return data.map((entry) => ({
+      return response.entries.map(entry => ({
         ...entry,
-        date: new Date(entry.date),
+        user: users.find(user => user.id === entry.userId)!.name
       }));
     }),
 });

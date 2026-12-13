@@ -30,3 +30,12 @@ CREATE TABLE IF NOT EXISTS statistics (
   "network_out" bigint NOT NULL,
   PRIMARY KEY (server_id, "timestamp")
 );
+
+CREATE TABLE IF NOT EXISTS logs (
+  "server_id" uuid NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  "timestamp" timestamptz NOT NULL,
+  "user_id" uuid NOT NULL,
+  "log" text NOT NULL,
+  "success" boolean NOT NULL,
+  PRIMARY KEY (server_id, "timestamp", user_id)
+);

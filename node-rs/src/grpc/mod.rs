@@ -2,6 +2,7 @@ pub mod auth;
 pub mod node;
 pub mod server;
 pub mod server_limits;
+pub mod server_logs;
 pub mod server_network;
 pub mod server_power;
 pub mod server_startup;
@@ -17,7 +18,10 @@ pub mod proto {
 
     use common::ContainerStatus;
 
-    use crate::{db::statistic::Statistic, grpc::proto::server::StatsResponse};
+    use crate::{
+        db::{logs::Log, statistic::Statistic},
+        grpc::proto::{server::StatsResponse, server_logs::LogEntry},
+    };
 
     impl From<ContainerStateStatusEnum> for ContainerStatus {
         fn from(status: ContainerStateStatusEnum) -> ContainerStatus {
@@ -68,6 +72,9 @@ pub mod proto {
     pub mod server_network {
         tonic::include_proto!("server_network");
     }
+    pub mod server_logs {
+        tonic::include_proto!("server_logs");
+    }
 
     impl From<Statistic> for StatsResponse {
         fn from(value: Statistic) -> Self {
@@ -78,6 +85,18 @@ pub mod proto {
                 ram: value.ram,
                 network_in: value.network_in,
                 network_out: value.network_out,
+            }
+        }
+    }
+
+    impl From<&Log> for LogEntry {
+        fn from(value: &Log) -> Self {
+            LogEntry {
+                server_id: value.server_id.to_string(),
+                timestamp: Some(SystemTime::from(value.timestamp).into()),
+                user_id: value.user_id.to_string(),
+                log: value.log.clone(),
+                success: value.success,
             }
         }
     }

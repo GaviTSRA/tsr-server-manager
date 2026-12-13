@@ -23,6 +23,7 @@ import { ServerPowerDefinition } from "./generated/server_power";
 import { ServerLimitsDefinition } from "./generated/server_limits";
 import { ServerStartupDefinition } from "./generated/server_startup";
 import { ServerNetworkDefinition } from "./generated/server_network";
+import { ServerLogsDefinition } from "./generated/server_logs";
 
 type ReturnTypeOf<T> = T extends (...args: any[]) => infer R ? R : never;
 
@@ -104,6 +105,7 @@ function getGrpcClient(url: string, getToken: () => string | undefined) {
   const limitsClient = createClientFactory().use(authMiddleware).create(ServerLimitsDefinition, channel);
   const startupClient = createClientFactory().use(authMiddleware).create(ServerStartupDefinition, channel);
   const networkClient = createClientFactory().use(authMiddleware).create(ServerNetworkDefinition, channel);
+  const logsClient = createClientFactory().use(authMiddleware).create(ServerLogsDefinition, channel);
   return {
     ...authClient,
     ...nodeClient,
@@ -120,6 +122,9 @@ function getGrpcClient(url: string, getToken: () => string | undefined) {
       },
       network: {
         ...networkClient
+      },
+      logs: {
+        ...logsClient
       }
     }
   };

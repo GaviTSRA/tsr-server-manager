@@ -8,7 +8,7 @@ use crate::{
         LimitsReadResponse, LimitsWriteRequest, RestartPolicy as ProtoRestartPolicy,
         server_limits_server,
     },
-    server_util::resolve_server,
+    server_util::{log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -74,6 +74,15 @@ impl server_limits_server::ServerLimits for State {
         .execute(&db)
         .await
         .or(Err(Status::internal("Failed to update server")))?;
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            format!("Update limits: {:?}", req),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }

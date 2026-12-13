@@ -1,0 +1,23 @@
+syntax = "proto3";
+package server_logs;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+import "common.proto";
+
+message LogEntry {
+    string server_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    string user_id = 3;
+    string log = 4;
+    bool success = 5;
+}
+
+message LogsReadResponse {
+    repeated LogEntry entries = 1;
+}
+
+service ServerLogs {
+    rpc Read (common.ServerRequest) returns (LogsReadResponse);
+}
