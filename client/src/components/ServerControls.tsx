@@ -1,5 +1,5 @@
 import { Play, Square } from "react-feather";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { MoonLoader } from "react-spinners";
 
 export function ServerControls({

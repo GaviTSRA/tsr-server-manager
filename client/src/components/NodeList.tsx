@@ -10,7 +10,7 @@ import {
   Settings,
   WifiOff,
 } from "react-feather";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { useState } from "react";
 import { inferProcedureOutput } from "@trpc/server";
 import { AppRouter } from "@tsm/server";

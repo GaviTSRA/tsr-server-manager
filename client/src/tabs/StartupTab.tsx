@@ -1,4 +1,4 @@
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { MoonLoader } from "react-spinners";
 import { Error } from "../components/Error";
 import { UpsertInput } from "../components/UpsertInput";

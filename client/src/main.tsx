@@ -7,7 +7,6 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Server } from "./Server";
 import type { AppRouter } from "@tsm/server";
 import {
-  createTRPCReact,
   httpBatchLink,
   httpLink,
   isNonJsonSerializable,
@@ -20,6 +19,7 @@ import ServerList from "./components/ServerList";
 import NodeList from "./components/NodeList";
 import ErrorPage from "./components/ErrorPage";
 import SuperJSON from "superjson";
+import { trpc } from "./trpc";
 
 // FIXME
 // @ts-expect-error Type is wrong for some reason
@@ -50,7 +50,6 @@ const router = createBrowserRouter([
   },
 ]);
 
-export const trpc = createTRPCReact<AppRouter>();
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type Server = RouterOutputs["server"]["server"];
 export type ServerStatus = RouterOutputs["server"]["status"];

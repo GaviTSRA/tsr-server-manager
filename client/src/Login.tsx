@@ -1,7 +1,7 @@
 import { Key, User, LogIn, UserPlus } from "react-feather";
 import { Input } from "./components/Input";
 import { useState } from "react";
-import { trpc } from "./main";
+import { trpc } from "./trpc";
 import { useNavigate } from "react-router-dom";
 import { BarLoader } from "react-spinners";
 import { Button } from "./components/Button";
@@ -19,7 +19,7 @@ export function Login(): JSX.Element {
 
   return (
     <div className="w-full h-full flex items-center bg-neutral-100 text-white">
-      <div className="w-2/3 md:w-2/4 lg:w-1/4 m-auto bg-neutral-200 border-neutral-400 border-1 rounded-2xl p-4">
+      <div className="w-2/3 md:w-2/4 lg:w-1/4 m-auto bg-neutral-200 border-neutral-400 border rounded-2xl p-4">
         <div className="flex flex-col">
           <div className="flex flex-row items-center pr-2 py-2 gap-2">
             <User />

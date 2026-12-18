@@ -1,6 +1,7 @@
 import { Rss, Shield, X } from "react-feather";
 import { Container } from "../../components/Container";
-import { Server, trpc } from "../../main";
+import { Server } from "../../main";
+import { trpc } from "../../trpc";
 import { MoonLoader } from "react-spinners";
 import { useServerQueryParams } from "../../useServerQueryParams";
 import { Error } from "../../components/Error";

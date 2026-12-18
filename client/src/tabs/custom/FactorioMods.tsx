@@ -1,5 +1,6 @@
 import { MoonLoader } from "react-spinners";
-import { Server, trpc } from "../../main";
+import { Server } from "../../main";
+import { trpc } from "../../trpc";
 import { useServerQueryParams } from "../../useServerQueryParams";
 import { Error } from "../../components/Error";
 import { Container } from "../../components/Container";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { Container } from "../components/Container";
 import { Plus, X } from "react-feather";
 import { Input } from "../components/Input";

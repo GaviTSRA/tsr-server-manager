@@ -1,5 +1,5 @@
 import { MoonLoader } from "react-spinners";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import {
   Check,
   ChevronDown,

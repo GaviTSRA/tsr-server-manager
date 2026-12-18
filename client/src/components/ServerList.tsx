@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Dropdown } from "../components/Dropdown";
 import { Input } from "../components/Input";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { AppRouter, ServerType } from "@tsm/server";
 import { inferProcedureOutput } from "@trpc/server";
 import { VictoryArea, VictoryAxis, VictoryChart, VictoryTheme } from "victory";
