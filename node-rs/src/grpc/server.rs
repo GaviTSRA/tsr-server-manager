@@ -38,6 +38,11 @@ impl server_server::Server for State {
             container_id: server.container_id,
             r#type: server.server_type,
             status: ContainerStatus::from(inspect) as i32,
+            install_steps: server
+                .install_steps
+                .iter()
+                .map(|entry| entry.into())
+                .collect(),
         }))
     }
 

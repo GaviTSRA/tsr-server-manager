@@ -1,26 +1,32 @@
 import { KeyboardEvent, useEffect, useMemo, useState } from "react";
 import AnsiToHtml from "ansi-to-html";
-import { trpc } from "../main";
+import { trpc } from "../trpc";
 import { Input } from "../components/Input";
 import { Container } from "../components/Container";
 import { ArrowDown, ArrowUp, Check, Cpu, Rss, Server } from "react-feather";
 import { VictoryArea, VictoryAxis, VictoryChart, VictoryTheme } from "victory";
 import { Error, ErrorType } from "../components/Error";
 import { MoonLoader } from "react-spinners";
-import { StatsResponse } from "@tsm/server";
+import { ServerInfoResponse, StatsResponse } from "@tsm/server";
 import { useServerQueryParams } from "../useServerQueryParams";
 import { Virtuoso } from "react-virtuoso";
+import { FaCircleCheck, FaRegCircle  } from "react-icons/fa6";
+import { Spinner } from "../components/Spinner";
+import { GoSkipFill } from "react-icons/go";
+import { ProgressBar } from "../components/ProgressBar";
 
 export function ConsoleTab({
   stats,
   statsError,
   logs,
   logsError,
+  server
 }: {
   stats: StatsResponse[];
   statsError: ErrorType | null;
   logs: string[];
   logsError: ErrorType | null;
+  server: ServerInfoResponse | undefined
 }) {
   const { nodeId, serverId } = useServerQueryParams();
 
@@ -147,21 +153,55 @@ export function ConsoleTab({
             <Error error={logsError} />
           </Container>
         ) : (
-          <Virtuoso
-            className="pb-4"
-            style={{ height: "100%", width: "100%" }}
-            totalCount={logs.length}
-            increaseViewportBy={{ top: 200, bottom: 400 }}
-            followOutput="smooth"
-            itemContent={(index) => (
-              <div
-                className="px-2 font-mono text-xs whitespace-pre-wrap wrap-break-word"
-                dangerouslySetInnerHTML={{
-                  __html: ansiConverter.toHtml(logs[index]),
-                }}
-              />
-            )}
-          />
+          <>
+            {server && server.installSteps.length != 0 && 
+              <div className="absolute w-full h-full bg-black/90 rounded z-10 px-4 py-2 flex flex-col items-center justify-center">
+                <div className="text-left flex flex-col gap-1">
+                  {server.installSteps.map(step => {
+                    let icon;
+                    if (step.status === "WAITING") {
+                      icon = <FaRegCircle size={16}/>
+                    } else if (step.status === "SKIPPED") {
+                      icon = <GoSkipFill size={16}  className="text-secondary-text"/>
+                    } else if (step.status === "ACTIVE") {
+                      icon = <Spinner size={16}/>
+                    } else if (step.status === "COMPLETE") {
+                      icon = <FaCircleCheck size={16} className="text-success"/>
+                    }
+                    return (
+                      <div className="flex flex-col">
+                        <div className="flex flex-row items-center gap-2">
+                          {icon}
+                          <p className="text-white">{step.text}</p>
+                        </div>
+                        {step.type === "PROGRESS" && <ProgressBar progress={step.progress ?? 0} />}
+                        <div>
+                          {step.logs.map(log => (
+                            <p className="text-secondary-text pl-6 text-xs">{log}</p>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            }
+            <Virtuoso
+              className="pb-4"
+              style={{ height: "100%", width: "100%" }}
+              totalCount={logs.length}
+              increaseViewportBy={{ top: 200, bottom: 400 }}
+              followOutput="smooth"
+              itemContent={(index) => (
+                <div
+                  className="px-2 font-mono text-xs whitespace-pre-wrap wrap-break-word"
+                  dangerouslySetInnerHTML={{
+                    __html: ansiConverter.toHtml(logs[index]),
+                  }}
+                />
+              )}
+            />
+          </>
         )}
 
         <div className="sticky bottom-0 mt-auto h-fit flex flex-row">

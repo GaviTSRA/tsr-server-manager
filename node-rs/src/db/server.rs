@@ -3,6 +3,7 @@ use std::{
     ops::{Deref, DerefMut},
 };
 
+use serde::{Deserialize, Serialize};
 use sqlx::{prelude::Type, types::Json};
 
 use crate::db::restart_policy::RestartPolicy;
@@ -25,6 +26,53 @@ impl DerefMut for ServerOptions {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallStepType {
+    Basic,
+    Progress,
+}
+
+#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallStepStatus {
+    #[default]
+    Waiting,
+    Skipped,
+    Active,
+    Complete,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct InstallStep {
+    pub id: String,
+    #[serde(default)]
+    pub status: InstallStepStatus,
+    pub text: String,
+    pub r#type: InstallStepType,
+    #[serde(default)]
+    pub logs: Vec<String>,
+    pub progress: Option<f32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Type)]
+#[sqlx(transparent)]
+pub struct InstallSteps(pub Json<Vec<InstallStep>>);
+
+impl Deref for InstallSteps {
+    type Target = Vec<InstallStep>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl DerefMut for InstallSteps {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Server {
     pub id: uuid::Uuid,
@@ -39,5 +87,6 @@ pub struct Server {
     pub ram_limit: i32,
     pub restart_policy: RestartPolicy,
     pub restart_retry_count: i32,
+    pub install_steps: InstallSteps,
     // TODO metadata (rework?)
 }

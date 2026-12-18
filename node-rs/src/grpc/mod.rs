@@ -19,8 +19,11 @@ pub mod proto {
     use common::ContainerStatus;
 
     use crate::{
-        db::{logs::Log, statistic::Statistic},
-        grpc::proto::{server::StatsResponse, server_logs::LogEntry},
+        db::{self, logs::Log, statistic::Statistic},
+        grpc::proto::{
+            server::{InstallStep, InstallStepStatus, InstallStepType, StatsResponse},
+            server_logs::LogEntry,
+        },
     };
 
     impl From<ContainerStateStatusEnum> for ContainerStatus {
@@ -97,6 +100,29 @@ pub mod proto {
                 user_id: value.user_id.to_string(),
                 log: value.log.clone(),
                 success: value.success,
+            }
+        }
+    }
+
+    impl From<&crate::db::server::InstallStep> for InstallStep {
+        fn from(value: &crate::db::server::InstallStep) -> Self {
+            InstallStep {
+                id: value.id.clone(),
+                status: match value.status {
+                    db::server::InstallStepStatus::Active => InstallStepStatus::Active,
+                    db::server::InstallStepStatus::Waiting => InstallStepStatus::Waiting,
+                    db::server::InstallStepStatus::Skipped => InstallStepStatus::Skipped,
+                    db::server::InstallStepStatus::Complete => InstallStepStatus::Complete,
+                }
+                .into(),
+                text: value.text.clone(),
+                r#type: match value.r#type {
+                    db::server::InstallStepType::Basic => InstallStepType::Basic,
+                    db::server::InstallStepType::Progress => InstallStepType::Progress,
+                }
+                .into(),
+                logs: value.logs.clone(),
+                progress: value.progress,
             }
         }
     }

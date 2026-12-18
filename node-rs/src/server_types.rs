@@ -9,11 +9,17 @@ use bollard::{
     exec::{CreateExecOptions, StartExecResults},
 };
 use futures::StreamExt;
-use rhai::{Dynamic, Engine, Scope};
+use rhai::{Array, Dynamic, Engine, Scope, serde::from_dynamic};
+use sqlx::{Pool, Postgres, query, types::Json};
 use tar::Archive;
+use tokio::runtime::Handle;
+use uuid::Uuid;
 use xz2::read::XzDecoder;
 
-use crate::grpc::proto::node::server_types_response::Manifest;
+use crate::{
+    db::server::{InstallStep, InstallStepStatus, InstallSteps, ServerOptions},
+    grpc::proto::node::server_types_response::Manifest,
+};
 
 pub mod option_type_as_str {
     use crate::grpc::proto::node::server_types_response::manifest::manifest_server_option::ManifestServerOptionType;
@@ -75,17 +81,33 @@ impl ServerType {
         })
     }
 
-    pub fn run_install(
+    pub async fn run_install(
         &self,
+        db: &Pool<Postgres>,
         docker: Docker,
         server_id: &str,
         container_id: &str,
-        mut scope: Scope,
+        options: ServerOptions,
     ) -> Result<(), String> {
-        let engine = get_rhai_engine(docker, server_id, container_id);
-        engine
-            .run_file_with_scope(&mut scope, self.path.join("install.rhai"))
-            .map_err(|err| err.to_string())?;
+        let engine = get_rhai_engine(&db, docker, server_id, container_id).await;
+        let mut scope = Scope::new();
+        for (key, value) in options.iter() {
+            scope.push_constant(key.to_uppercase().clone(), value.clone());
+        }
+        let path = self.path.clone();
+        match tokio::task::spawn_blocking(move || -> Result<(), String> {
+            engine
+                .run_file_with_scope(&mut scope, path.join("install.rhai"))
+                .map_err(|err| err.to_string())
+        })
+        .await
+        {
+            Ok(_) => {}
+            Err(err) => {
+                println!("Install script error: {err:?}");
+                return Err(err.to_string());
+            }
+        };
         Ok(())
     }
 }
@@ -175,9 +197,105 @@ fn get_server_root(server_id: &str) -> PathBuf {
     Path::new(&std::env::var("SERVERS_DIRECTORY").unwrap()).join(server_id)
 }
 
-pub fn get_rhai_engine(docker: Docker, server_id: &str, container_id: &str) -> Engine {
+fn get_install_steps(server: &str, db: &Pool<Postgres>, handle: &Handle) -> InstallSteps {
+    handle
+        .block_on(
+            query!(
+                "SELECT install_steps FROM servers WHERE id = $1",
+                Uuid::parse_str(server).unwrap()
+            )
+            .fetch_one(db),
+        )
+        .unwrap()
+        .install_steps
+}
+
+fn update_install_steps(
+    server: &str,
+    steps: Vec<InstallStep>,
+    db: &Pool<Postgres>,
+    handle: &Handle,
+) {
+    handle
+        .block_on(
+            query!(
+                "UPDATE servers SET install_steps = $1 WHERE id = $2",
+                InstallSteps(Json(steps)) as InstallSteps,
+                Uuid::parse_str(&server).unwrap()
+            )
+            .execute(db),
+        )
+        .unwrap();
+}
+
+pub async fn get_rhai_engine(
+    database: &Pool<Postgres>,
+    docker: Docker,
+    server_id: &str,
+    container_id: &str,
+) -> Engine {
     // TODO: Better error handling in these
     let mut engine = Engine::new();
+
+    let handle = Handle::current();
+    let db = database.clone();
+    let server = server_id.to_owned();
+    engine.register_fn("prepare_steps", move |steps: Array| -> () {
+        let steps: Vec<InstallStep> = from_dynamic(&Dynamic::from_array(steps)).unwrap();
+        update_install_steps(&server, steps, &db, &handle);
+    });
+
+    let handle = tokio::runtime::Handle::current();
+    let server = server_id.to_owned();
+    let db = database.clone();
+    engine.register_fn("start_step", move |id: String| {
+        let steps = get_install_steps(&server, &db, &handle);
+        let mut new_steps = vec![];
+        for step in steps.iter() {
+            let mut step = step.clone();
+            if step.status == InstallStepStatus::Active {
+                step.status = InstallStepStatus::Complete;
+            }
+            if step.id == id {
+                step.status = InstallStepStatus::Active;
+            }
+            new_steps.push(step);
+        }
+        update_install_steps(&server, new_steps, &db, &handle);
+    });
+
+    let handle = tokio::runtime::Handle::current();
+    let server = server_id.to_owned();
+    let db: Pool<Postgres> = database.clone();
+    engine.register_fn("skip_steps", move |ids: Array| {
+        let ids: Vec<String> = from_dynamic(&Dynamic::from_array(ids)).unwrap();
+        let steps = get_install_steps(&server, &db, &handle);
+        let mut new_steps = vec![];
+        for step in steps.iter() {
+            let mut step = step.clone();
+            if ids.contains(&step.id) {
+                step.status = InstallStepStatus::Skipped;
+            }
+            new_steps.push(step);
+        }
+        update_install_steps(&server, new_steps, &db, &handle);
+    });
+
+    let handle = tokio::runtime::Handle::current();
+    let server = server_id.to_owned();
+    let db: Pool<Postgres> = database.clone();
+    engine.register_fn("print_step", move |log: String| {
+        let steps = get_install_steps(&server, &db, &handle);
+        let mut new_steps = vec![];
+        for step in steps.iter() {
+            let mut step = step.clone();
+            if step.status == InstallStepStatus::Active {
+                step.logs.push(log.clone());
+            }
+            new_steps.push(step);
+        }
+        update_install_steps(&server, new_steps, &db, &handle);
+    });
 
     let server = server_id.to_owned();
     engine.register_fn("file_exists", move |path: &str| -> bool {
@@ -195,20 +313,36 @@ pub fn get_rhai_engine(docker: Docker, server_id: &str, container_id: &str) -> E
         rhai::serde::to_dynamic(json).unwrap_or(Dynamic::UNIT)
     });
 
+    let handle = tokio::runtime::Handle::current();
     let server = server_id.to_owned();
-    engine.register_fn("http_get_file", move |url: &str, path: &str| -> () {
-        let file_path = get_server_root(&server).join(path);
+    let db: Pool<Postgres> = database.clone();
+    engine.register_fn(
+        "http_get_file",
+        move |url: &str, path: &str, update_current_step_progress: bool| -> () {
+            let file_path = get_server_root(&server).join(path);
 
-        download_with_progress(url, file_path, |downloaded, total| {
-            if let Some(total) = total {
-                let percent = (downloaded as f64 / total as f64 * 100.0) as u8;
-                println!("Downloading... {downloaded} / {total} bytes ({percent}%)");
-            } else {
-                println!("Downloading... {downloaded} bytes");
-            }
-        })
-        .unwrap();
-    });
+            download_with_progress(url, file_path, |downloaded, total| {
+                if let Some(total) = total
+                    && update_current_step_progress
+                {
+                    let steps = get_install_steps(&server, &db, &handle);
+
+                    let progress = (downloaded as f64 / total as f64) as f32;
+                    let mut new_steps = vec![];
+                    for step in steps.iter() {
+                        let mut step = step.clone();
+                        if step.status == InstallStepStatus::Active {
+                            step.progress = Some(progress);
+                        }
+                        new_steps.push(step);
+                    }
+
+                    update_install_steps(&server, new_steps, &db, &handle);
+                }
+            })
+            .unwrap();
+        },
+    );
 
     engine.register_fn("regex_match", move |text: &str, pattern: &str| -> String {
         let re = regex::Regex::new(pattern).expect("Invalid regex");
@@ -281,8 +415,12 @@ pub fn get_rhai_engine(docker: Docker, server_id: &str, container_id: &str) -> E
         },
     );
 
+    let handle = tokio::runtime::Handle::current();
     let server = server_id.to_owned();
+    let db = database.clone();
     engine.register_fn("ready", move || {
+        update_install_steps(&server, vec![], &db, &handle);
+
         let path = get_server_root(&server).join(".ready");
         fs::write(path, b"").unwrap();
     });

@@ -7,7 +7,6 @@ use bollard::plugin::{
     ContainerCreateBody, HostConfig, PortBinding, RestartPolicy, RestartPolicyNameEnum,
 };
 use bollard::query_parameters::{AttachContainerOptionsBuilder, CreateContainerOptionsBuilder};
-use rhai::Scope;
 use tokio::io::AsyncWriteExt;
 use tonic::{Request, Response, Status};
 
@@ -195,19 +194,22 @@ impl server_power_server::ServerPower for State {
         let docker = docker.clone();
         let server_type = server_type.clone();
         let container = container_id.clone();
-        tokio::task::spawn_blocking(move || -> Result<(), Status> {
-            let mut scope = Scope::new();
-            for (key, value) in server.options.iter() {
-                scope.push_constant(key.to_uppercase().clone(), value.clone());
-            }
-            server_type
-                .run_install(docker, &server.id.to_string(), &container, scope)
-                .or_else(|err| Err(Status::internal(format!("Install script failed: {err:?}"))))?;
+        let db = {
+            let app = self.lock().await;
+            app.db.clone()
+        };
+        // TODO Error handling
 
-            Ok(())
-        })
-        .await
-        .unwrap()?;
+        server_type
+            .run_install(
+                &db,
+                docker,
+                &server.id.to_string(),
+                &container,
+                server.options,
+            )
+            .await
+            .or_else(|err| Err(Status::internal(format!("Install script failed: {err:?}"))))?;
 
         watch_server(&self, container_id.clone(), server.id.clone()).await;
 

@@ -20,7 +20,6 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { Error } from "./components/Error";
 import { LimitsTab } from "./tabs/LimitsTab";
-import { trpc } from "./main";
 import { ConsoleTab } from "./tabs/ConsoleTab";
 import { NetworkTab } from "./tabs/NetworkTab";
 import { StartupTab } from "./tabs/StartupTab";
@@ -35,6 +34,7 @@ import { useServerQueryParams } from "./useServerQueryParams";
 import { MinecraftModsTab } from "./tabs/custom/MinecraftMods";
 import { FactorioModsTab } from "./tabs/custom/FactorioMods";
 import { StatsResponse } from "../../server/src/generated/server";
+import { trpc } from "./trpc";
 
 type Tab = {
   id: string;
@@ -225,6 +225,7 @@ export function Server() {
             statsError={statsError}
             logs={logs}
             logsError={logsError}
+            server={server}
           />
         ),
       },
@@ -308,6 +309,7 @@ export function Server() {
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
+            key="sidebar"
             className="h-full flex flex-col bg-neutral-200 border-r border-neutral-400"
             initial={{ opacity: 0, width: 0 }}
             animate={{ opacity: 1, width: "12rem" }}

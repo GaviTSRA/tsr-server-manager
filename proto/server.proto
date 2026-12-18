@@ -5,12 +5,34 @@ import "google/protobuf/timestamp.proto";
 
 import "common.proto";
 
+enum InstallStepType {
+    BASIC = 0;
+    PROGRESS = 1;
+}
+
+enum InstallStepStatus {
+    WAITING = 0;
+    SKIPPED = 1;
+    ACTIVE = 2;
+    COMPLETE = 3;
+}
+
+message InstallStep {
+    string id = 1;
+    InstallStepStatus status = 2;
+    string text = 3;
+    InstallStepType type = 4;
+    repeated string logs = 5;
+    optional float progress = 6;
+}
+
 message ServerInfoResponse {
     string id = 1;
     optional string containerId = 2;
     string name = 3;
     string type = 4;
     common.ContainerStatus status = 5;
+    repeated InstallStep installSteps = 6;
 }
 
 message StatsResponse {
