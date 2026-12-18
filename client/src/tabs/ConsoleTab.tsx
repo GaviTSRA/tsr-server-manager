@@ -160,7 +160,7 @@ export function ConsoleTab({
                   {server.installSteps.map(step => {
                     let icon;
                     if (step.status === "WAITING") {
-                      icon = <FaRegCircle size={16}/>
+                      icon = <FaRegCircle size={16} className="text-secondary-text"/>
                     } else if (step.status === "SKIPPED") {
                       icon = <GoSkipFill size={16}  className="text-secondary-text"/>
                     } else if (step.status === "ACTIVE") {
@@ -174,7 +174,7 @@ export function ConsoleTab({
                           {icon}
                           <p className="text-white">{step.text}</p>
                         </div>
-                        {step.type === "PROGRESS" && <ProgressBar progress={step.progress ?? 0} />}
+                        {step.type === "PROGRESS" && step.status !== "WAITING" && step.status !== "SKIPPED" && <ProgressBar progress={step.progress ?? 0} />}
                         <div>
                           {step.logs.map(log => (
                             <p className="text-secondary-text pl-6 text-xs">{log}</p>

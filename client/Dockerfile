@@ -3,4 +3,4 @@ WORKDIR /workspace
 COPY . .
 WORKDIR /workspace/client
 EXPOSE 3001
-CMD ["npm", "run", "dev", "--", "--host"]
+CMD ["yarn", "dev", "--", "--host"]
