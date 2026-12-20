@@ -4,9 +4,5 @@
     "server",
     "client",
     "node"
-  ],
-  "dependencies": {
-    "drizzle-orm": "0.11.6",
-    "drizzle-kit": "0.12.0"
-  }
+  ]
 }
