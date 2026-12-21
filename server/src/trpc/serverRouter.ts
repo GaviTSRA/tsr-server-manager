@@ -1,17 +1,17 @@
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { nodeProcedure, router } from "./trpc";
+import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
 import { z } from "zod";
-import { serverFilesRouter } from "./server/filesRouter";
-import { startupRouter } from "./server/startupRouter";
-import { networkRouter } from "./server/networkRouter";
-import { limitsRouter } from "./server/limitsRouter";
-import { powerRouter } from "./server/powerRouter";
-import { usersRouter } from "./server/usersRouter";
-import { logsRouter } from "./server/logsRouter";
-import { NodeRouter } from "@tsm/node";
+import type { ServerInfoResponse } from "../generated/server";
 import { handleNodeError } from "../nodes";
 import { customRouter } from "./server/customRouter";
-import { ServerInfoResponse } from "../generated/server";
+import { serverFilesRouter } from "./server/filesRouter";
+import { limitsRouter } from "./server/limitsRouter";
+import { logsRouter } from "./server/logsRouter";
+import { networkRouter } from "./server/networkRouter";
+import { powerRouter } from "./server/powerRouter";
+import { startupRouter } from "./server/startupRouter";
+import { usersRouter } from "./server/usersRouter";
+import { nodeProcedure, router } from "./trpc";
 
 export const serverRouter = router({
   power: powerRouter,
@@ -46,7 +46,10 @@ export const serverRouter = router({
     .input(z.object({ serverId: z.string() }))
     .subscription(async function* ({ ctx, input }) {
       try {
-        for await (const stat of ctx.node.grpc.server.stats({ serverId: input.serverId, userId: ctx.user.id })) {
+        for await (const stat of ctx.node.grpc.server.stats({
+          serverId: input.serverId,
+          userId: ctx.user.id,
+        })) {
           yield stat;
         }
       } catch (err) {
@@ -57,7 +60,10 @@ export const serverRouter = router({
     .input(z.object({ serverId: z.string() }))
     .subscription(async function* ({ ctx, input }) {
       try {
-        for await (const line of ctx.node.grpc.server.consoleLogs({ serverId: input.serverId, userId: ctx.user.id })) {
+        for await (const line of ctx.node.grpc.server.consoleLogs({
+          serverId: input.serverId,
+          userId: ctx.user.id,
+        })) {
           yield line.log;
         }
       } catch (err) {
@@ -75,7 +81,7 @@ export const serverRouter = router({
     .input(
       z.custom<
         Omit<inferProcedureInput<NodeRouter["server"]["run"]>, "userId">
-      >()
+      >(),
     )
     .output(z.custom<inferProcedureOutput<NodeRouter["server"]["run"]>>())
     .mutation(async ({ ctx, input }) => {

@@ -1,6 +1,9 @@
-import { nodeProcedure, router } from "../trpc";
 import { z } from "zod";
-import { NetworkReadResponse, NetworkWriteRequest } from "../../generated/server_network";
+import type {
+  NetworkReadResponse,
+  NetworkWriteRequest,
+} from "../../generated/server_network";
+import { nodeProcedure, router } from "../trpc";
 
 export const networkRouter = router({
   read: nodeProcedure
@@ -12,9 +15,7 @@ export const networkRouter = router({
       },
     })
     .input(z.object({ serverId: z.string() }))
-    .output(
-      z.custom<NetworkReadResponse>()
-    )
+    .output(z.custom<NetworkReadResponse>())
     .query(async ({ ctx, input }) => {
       return await ctx.node.grpc.server.network.read({
         serverId: input.serverId,
@@ -29,14 +30,7 @@ export const networkRouter = router({
         protect: true,
       },
     })
-    .input(
-      z.custom<
-        Omit<
-          NetworkWriteRequest,
-          "userId"
-        >
-      >()
-    )
+    .input(z.custom<Omit<NetworkWriteRequest, "userId">>())
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.grpc.server.network.write({
         ...input,

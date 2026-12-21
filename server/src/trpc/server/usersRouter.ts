@@ -1,7 +1,7 @@
-import { nodeProcedure, router } from "../trpc";
+import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
 import { z } from "zod";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
+import { nodeProcedure, router } from "../trpc";
 
 // TODO openapi
 export const usersRouter = router({
@@ -13,12 +13,12 @@ export const usersRouter = router({
           inferProcedureInput<NodeRouter["server"]["users"]["permissions"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
       z.custom<
         inferProcedureOutput<NodeRouter["server"]["users"]["permissions"]>
-      >()
+      >(),
     )
     .query(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.users.permissions.query({
@@ -30,7 +30,7 @@ export const usersRouter = router({
     .meta({})
     .input(z.object({ serverId: z.string() }))
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["users"]["read"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["users"]["read"]>>(),
     )
     .query(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.users.read.query({
@@ -48,12 +48,12 @@ export const usersRouter = router({
           >,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
       z.custom<
         inferProcedureOutput<NodeRouter["server"]["users"]["writePermissions"]>
-      >()
+      >(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.users.writePermissions.mutate({
@@ -69,10 +69,12 @@ export const usersRouter = router({
           inferProcedureInput<NodeRouter["server"]["users"]["addUser"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["users"]["addUser"]>>()
+      z.custom<
+        inferProcedureOutput<NodeRouter["server"]["users"]["addUser"]>
+      >(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.users.addUser.mutate({
@@ -88,12 +90,12 @@ export const usersRouter = router({
           inferProcedureInput<NodeRouter["server"]["users"]["deleteUser"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
       z.custom<
         inferProcedureOutput<NodeRouter["server"]["users"]["deleteUser"]>
-      >()
+      >(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.users.deleteUser.mutate({

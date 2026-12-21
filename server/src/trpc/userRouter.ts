@@ -1,10 +1,10 @@
+import { TRPCError } from "@trpc/server";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { z } from "zod";
+import { nodes } from "..";
 import { User } from "../schema";
 import { authedProcedure, publicProcedure, router } from "./trpc";
-import { z } from "zod";
-import bcrypt from "bcrypt";
-import { TRPCError } from "@trpc/server";
-import jwt from "jsonwebtoken";
-import { nodes } from "..";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 if (!SECRET_KEY) {
@@ -20,7 +20,7 @@ export const userRouter = router({
       z.object({
         name: z.string(),
         password: z.string(),
-      })
+      }),
     )
     .output(z.void())
     .mutation(async ({ ctx, input }) => {
@@ -52,7 +52,7 @@ export const userRouter = router({
       z.object({
         name: z.string(),
         password: z.string(),
-      })
+      }),
     )
     .output(z.string())
     .mutation(async ({ ctx, input }) => {
@@ -85,7 +85,7 @@ export const userRouter = router({
           id: z.string(),
           name: z.string(),
         })
-        .array()
+        .array(),
     )
     .query(({ ctx }) => {
       return ctx.db.query.User.findMany({

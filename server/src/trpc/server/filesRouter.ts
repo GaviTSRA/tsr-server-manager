@@ -1,7 +1,7 @@
+import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
 import { z } from "zod";
 import { nodeProcedure, router } from "../trpc";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
 
 export const serverFilesRouter = router({
   list: nodeProcedure
@@ -18,10 +18,10 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["list"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["list"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["list"]>>(),
     )
     .query(async ({ input, ctx }) => {
       return await ctx.node.trpc.server.files.list.query({
@@ -43,10 +43,10 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["rename"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["rename"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["rename"]>>(),
     )
     .mutation(async ({ input, ctx }) => {
       return await ctx.node.trpc.server.files.rename.mutate({
@@ -68,10 +68,10 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["create"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["create"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["create"]>>(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.files.create.mutate({
@@ -93,12 +93,12 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["createFolder"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
       z.custom<
         inferProcedureOutput<NodeRouter["server"]["files"]["createFolder"]>
-      >()
+      >(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.files.createFolder.mutate({
@@ -113,12 +113,12 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["upload"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["upload"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["upload"]>>(),
     )
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async (_) => {
       // const formData = new FormData();
       // for (const entry of input.entries) {
       //   formData.append(entry[0], entry[1]);
@@ -142,10 +142,10 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["edit"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["edit"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["edit"]>>(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.files.edit.mutate({
@@ -167,10 +167,10 @@ export const serverFilesRouter = router({
           inferProcedureInput<NodeRouter["server"]["files"]["delete"]>,
           "userId"
         >
-      >()
+      >(),
     )
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["delete"]>>()
+      z.custom<inferProcedureOutput<NodeRouter["server"]["files"]["delete"]>>(),
     )
     .mutation(async ({ ctx, input }) => {
       return await ctx.node.trpc.server.files.delete.mutate({

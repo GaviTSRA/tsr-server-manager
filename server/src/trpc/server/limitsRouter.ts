@@ -1,6 +1,9 @@
-import { router, nodeProcedure } from "../trpc";
 import { z } from "zod";
-import { LimitsReadResponse, RestartPolicy } from "../../generated/server_limits";
+import {
+  type LimitsReadResponse,
+  RestartPolicy,
+} from "../../generated/server_limits";
+import { nodeProcedure, router } from "../trpc";
 
 export const limitsRouter = router({
   read: nodeProcedure
@@ -12,9 +15,7 @@ export const limitsRouter = router({
       },
     })
     .input(z.object({ serverId: z.string() }))
-    .output(
-      z.custom<LimitsReadResponse>()
-    )
+    .output(z.custom<LimitsReadResponse>())
     .query(async ({ ctx, input }) => {
       return await ctx.node.grpc.server.limits.read({
         serverId: input.serverId,
@@ -34,12 +35,12 @@ export const limitsRouter = router({
         serverId: z.string(),
         cpu: z.number().optional(),
         ram: z.number().optional(),
-        restartPolicy: z.nativeEnum(RestartPolicy).optional(),
-        restartRetryCount: z.number().optional()
-      })
+        restartPolicy: z.enum(RestartPolicy).optional(),
+        restartRetryCount: z.number().optional(),
+      }),
     )
     .mutation(async ({ ctx, input }) => {
-      console.info(input)
+      console.info(input);
       return await ctx.node.grpc.server.limits.write({
         ...input,
         userId: ctx.user.id,

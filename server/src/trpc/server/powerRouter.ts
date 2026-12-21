@@ -1,6 +1,6 @@
-import { nodeProcedure, router } from "../trpc";
 import { z } from "zod";
-import { Empty } from "../../generated/google/protobuf/empty";
+import type { Empty } from "../../generated/google/protobuf/empty";
+import { nodeProcedure, router } from "../trpc";
 
 export const powerRouter = router({
   start: nodeProcedure
@@ -8,7 +8,7 @@ export const powerRouter = router({
       permission: "power",
       openapi: {
         method: "POST",
-        path: "/server/${nodeId}/{serverId}/power/start",
+        path: "/server/{nodeId}/{serverId}/power/start",
         protect: true,
       },
     })

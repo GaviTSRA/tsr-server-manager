@@ -1,12 +1,13 @@
+import { exit } from "node:process";
 import { initTRPC, TRPCError } from "@trpc/server";
+import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import { drizzle } from "drizzle-orm/node-postgres";
-import * as schema from "../schema";
 import jwt from "jsonwebtoken";
-import { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import { OpenApiMeta } from "trpc-to-openapi";
-import { nodes } from "..";
-import { z } from "zod";
 import SuperJSON from "superjson";
+import type { OpenApiMeta } from "trpc-to-openapi";
+import { z } from "zod";
+import { nodes } from "..";
+import * as schema from "../schema";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 if (!SECRET_KEY) {
@@ -20,10 +21,16 @@ export const createContext = async ({
   let token = null;
   if (req.headers.authorization) {
     token = req.headers.authorization.split(" ")[1];
-  } else if (info.connectionParams && info.connectionParams.token) {
+  } else if (info.connectionParams?.token) {
     token = info.connectionParams.token;
   }
-  const db = drizzle(process.env.DATABASE_URL!, { schema });
+  const DATABASE_URL = process.env.DATABASE_URL;
+  if (!DATABASE_URL) {
+    console.error("DATABASE_URL not set");
+    exit();
+  }
+
+  const db = drizzle(DATABASE_URL, { schema });
   return {
     db,
     token,
@@ -79,7 +86,7 @@ export const authedProcedure = t.procedure.use(async ({ ctx, next }) => {
       },
     });
   } catch (e) {
-    console.error("Failed to validate user:", e)
+    console.error("Failed to validate user:", e);
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "Internal error while validating user",

@@ -1,33 +1,40 @@
 import "dotenv/config";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import { exit } from "node:process";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import express from "express";
-import { appRouter } from "./trpc/router";
-import { createContext } from "./trpc/trpc";
-import http from "http";
-import https from "https";
-import { readFileSync } from "fs";
+import compression from "compression";
 import cors from "cors";
 import { drizzle } from "drizzle-orm/node-postgres";
-import * as schema from "./schema";
+import { EventSource } from "eventsource";
+import express from "express";
 // import {
 //   createOpenApiExpressMiddleware,
 //   generateOpenApiDocument,
 // } from "trpc-to-openapi";
-import { ConnectedNode, registerNode } from "./nodes";
-import { EventSource } from "eventsource";
-import compression from "compression";
+import { type ConnectedNode, registerNode } from "./nodes";
+import * as schema from "./schema";
+import { appRouter } from "./trpc/router";
+import { createContext } from "./trpc/trpc";
 
 if (typeof global !== "undefined") {
   // @ts-expect-error EventSource polyfill
   global.EventSource = EventSource;
 }
 
-export type { AppRouter } from "./trpc/router";
 export type { Permission, ServerType } from "@tsm/node";
 export type { ServerInfoResponse, StatsResponse } from "./generated/server";
 export type { RestartPolicy } from "./generated/server_limits";
+export type { AppRouter } from "./trpc/router";
 
-export const db = drizzle(process.env.DATABASE_URL!, { schema });
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  console.error("DATABASE_URL not set");
+  exit();
+}
+
+export const db = drizzle(DATABASE_URL, { schema });
 export const nodes: { [id: string]: ConnectedNode } = {};
 
 const dbNodes = await db.query.Node.findMany();
@@ -58,7 +65,7 @@ if (process.env.HTTPS === "true") {
       key: readFileSync("private-key.pem"),
       cert: readFileSync("certificate.pem"),
     },
-    app
+    app,
   );
   console.info("HTTPS Enabled");
   server.listen(3000);

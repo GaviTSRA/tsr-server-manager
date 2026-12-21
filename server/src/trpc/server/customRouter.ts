@@ -1,7 +1,7 @@
+import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
 import { z } from "zod";
 import { nodeProcedure, router } from "../trpc";
-import { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import { NodeRouter } from "@tsm/node";
 
 export const customRouter = router({
   mcForge: {
@@ -12,7 +12,7 @@ export const customRouter = router({
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["mcForge"]["getPlayers"]
           >
-        >()
+        >(),
       )
       .query(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.mcForge.getPlayers.query({
@@ -27,7 +27,7 @@ export const customRouter = router({
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["mcForge"]["getOps"]
           >
-        >()
+        >(),
       )
       .query(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.mcForge.getOps.query({
@@ -42,7 +42,7 @@ export const customRouter = router({
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["mcForge"]["getMods"]
           >
-        >()
+        >(),
       )
       .query(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.mcForge.getMods.query({
@@ -61,14 +61,14 @@ export const customRouter = router({
             >,
             "userId"
           >
-        >()
+        >(),
       )
       .output(
         z.custom<
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["factorio"]["getInstalledMods"]
           >
-        >()
+        >(),
       )
       .query(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.factorio.getInstalledMods.query(
@@ -76,7 +76,7 @@ export const customRouter = router({
             ...input,
             serverId: input.serverId,
             userId: ctx.user.id,
-          }
+          },
         );
       }),
     updateModList: nodeProcedure
@@ -88,14 +88,14 @@ export const customRouter = router({
             >,
             "userId"
           >
-        >()
+        >(),
       )
       .output(
         z.custom<
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["factorio"]["updateModList"]
           >
-        >()
+        >(),
       )
       .mutation(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.factorio.updateModList.mutate({
@@ -113,14 +113,14 @@ export const customRouter = router({
             >,
             "userId"
           >
-        >()
+        >(),
       )
       .output(
         z.custom<
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["factorio"]["searchMods"]
           >
-        >()
+        >(),
       )
       .query(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.factorio.searchMods.query({
@@ -138,14 +138,14 @@ export const customRouter = router({
             >,
             "userId"
           >
-        >()
+        >(),
       )
       .output(
         z.custom<
           inferProcedureOutput<
             NodeRouter["server"]["custom"]["factorio"]["installMod"]
           >
-        >()
+        >(),
       )
       .mutation(async ({ ctx, input }) => {
         return await ctx.node.trpc.server.custom.factorio.installMod.mutate({

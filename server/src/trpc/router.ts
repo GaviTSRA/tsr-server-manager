@@ -1,19 +1,20 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { nodes } from "..";
+import type {
+  ServersResponse_Server,
+  ServerTypesResponse_Manifest,
+} from "../generated/node";
+import { handleNodeError } from "../nodes";
+import { nodeRouter } from "./nodeRouter";
+import { serverRouter } from "./serverRouter";
 import {
-  router,
-  publicProcedure,
   authedProcedure,
   nodeProcedure,
+  publicProcedure,
+  router,
 } from "./trpc";
-import {
-  TRPCError,
-} from "@trpc/server";
-import { serverRouter } from "./serverRouter";
 import { userRouter } from "./userRouter";
-import { nodes } from "..";
-import { nodeRouter } from "./nodeRouter";
-import { handleNodeError } from "../nodes";
-import { ServersResponse_Server, ServerTypesResponse_Manifest } from "../generated/node"
 
 export const appRouter = router({
   user: userRouter,
@@ -29,7 +30,7 @@ export const appRouter = router({
           nodeName: z.string(),
           servers: z.custom<ServersResponse_Server>().array(),
         })
-        .array()
+        .array(),
     )
     .query(async (_) => {
       const result = [];
@@ -42,9 +43,7 @@ export const appRouter = router({
           });
         } catch (err) {
           await handleNodeError(node, err);
-          continue;
         }
-        
       }
       return result;
     }),
@@ -56,10 +55,9 @@ export const appRouter = router({
         .object({
           nodeId: z.string(),
           nodeName: z.string(),
-          serverTypes:
-            z.custom<ServerTypesResponse_Manifest>().array(),
+          serverTypes: z.custom<ServerTypesResponse_Manifest>().array(),
         })
-        .array()
+        .array(),
     )
     .query(async (_) => {
       const result = [];
@@ -68,14 +66,12 @@ export const appRouter = router({
           result.push({
             nodeId: node.id,
             nodeName: node.name,
-            serverTypes: ( await node.grpc.getServerTypes({})).serverTypes,
+            serverTypes: (await node.grpc.getServerTypes({})).serverTypes,
           });
         } catch (err) {
           console.info("Error fetching server types from node", err);
           await handleNodeError(node, err);
-          continue;
         }
-        
       }
       return result;
     }),
@@ -85,7 +81,7 @@ export const appRouter = router({
       z.object({
         name: z.string(),
         type: z.string(),
-      })
+      }),
     )
     .output(z.void())
     .mutation(async ({ input, ctx }) => {

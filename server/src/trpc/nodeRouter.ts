@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { authedProcedure, nodeProcedure, router } from "./trpc";
 import { z } from "zod";
 import { Node } from "../schema";
+import { authedProcedure, nodeProcedure, router } from "./trpc";
 
 export const nodeRouter = router({
   edit: authedProcedure
@@ -12,7 +12,7 @@ export const nodeRouter = router({
         name: z.string().optional(),
         url: z.string().optional(),
         password: z.string().optional(),
-      })
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       await ctx.db.update(Node).set(input).where(eq(Node.id, input.nodeId));
@@ -29,7 +29,7 @@ export const nodeRouter = router({
     .input(
       z.object({
         connected: z.boolean(),
-      })
+      }),
     )
     .output(
       z
@@ -44,7 +44,7 @@ export const nodeRouter = router({
             "CONNECTED",
           ]),
         })
-        .array()
+        .array(),
     )
     .query(({ ctx, input }) => {
       return ctx.db.query.Node.findMany({

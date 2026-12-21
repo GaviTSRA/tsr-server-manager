@@ -1,29 +1,37 @@
-import { eq } from "drizzle-orm";
 import {
   createTRPCClient,
   httpBatchLink,
   httpLink,
   isNonJsonSerializable,
   splitLink,
-  TRPCClient,
+  type TRPCClient,
   TRPCClientError,
   unstable_httpSubscriptionLink,
 } from "@trpc/client";
-import type { NodeRouter } from "@tsm/node";
-import { NodeType } from "./schema";
-import { db, nodes } from ".";
-import * as schema from "./schema";
 import { TRPCError } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
+import { eq } from "drizzle-orm";
+import {
+  type CallOptions,
+  ClientError,
+  type ClientMiddlewareCall,
+  createChannel,
+  createClient,
+  createClientFactory,
+  Metadata,
+} from "nice-grpc";
 import SuperJSON from "superjson";
-import { ClientError, ClientMiddlewareCall, createChannel, createClient, createClientFactory, Metadata } from "nice-grpc";
-import { NodeDefinition } from "./generated/node";
+import { db, nodes } from ".";
 import { AuthDefinition } from "./generated/auth";
+import { NodeDefinition } from "./generated/node";
 import { ServerDefinition } from "./generated/server";
-import { ServerPowerDefinition } from "./generated/server_power";
 import { ServerLimitsDefinition } from "./generated/server_limits";
-import { ServerStartupDefinition } from "./generated/server_startup";
-import { ServerNetworkDefinition } from "./generated/server_network";
 import { ServerLogsDefinition } from "./generated/server_logs";
+import { ServerNetworkDefinition } from "./generated/server_network";
+import { ServerPowerDefinition } from "./generated/server_power";
+import { ServerStartupDefinition } from "./generated/server_startup";
+import type { NodeType } from "./schema";
+import * as schema from "./schema";
 
 type ReturnTypeOf<T> = T extends (...args: any[]) => infer R ? R : never;
 
@@ -83,7 +91,7 @@ function getNodeClient(id: string, url: string) {
 function createAuthMiddleware(getToken: () => string | undefined) {
   return async function* authMiddleware<Request, Response>(
     call: ClientMiddlewareCall<Request, Response>,
-    options: any,
+    options: CallOptions,
   ) {
     const token = getToken();
     const metadata = Metadata(options.metadata ?? {});
@@ -99,34 +107,48 @@ function getGrpcClient(url: string, getToken: () => string | undefined) {
   const authMiddleware = createAuthMiddleware(getToken);
 
   const authClient = createClient(AuthDefinition, channel);
-  const nodeClient = createClientFactory().use(authMiddleware).create(NodeDefinition, channel);
-  const serverClient = createClientFactory().use(authMiddleware).create(ServerDefinition, channel);
-  const powerClient = createClientFactory().use(authMiddleware).create(ServerPowerDefinition, channel);
-  const limitsClient = createClientFactory().use(authMiddleware).create(ServerLimitsDefinition, channel);
-  const startupClient = createClientFactory().use(authMiddleware).create(ServerStartupDefinition, channel);
-  const networkClient = createClientFactory().use(authMiddleware).create(ServerNetworkDefinition, channel);
-  const logsClient = createClientFactory().use(authMiddleware).create(ServerLogsDefinition, channel);
+  const nodeClient = createClientFactory()
+    .use(authMiddleware)
+    .create(NodeDefinition, channel);
+  const serverClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerDefinition, channel);
+  const powerClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerPowerDefinition, channel);
+  const limitsClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerLimitsDefinition, channel);
+  const startupClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerStartupDefinition, channel);
+  const networkClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerNetworkDefinition, channel);
+  const logsClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerLogsDefinition, channel);
   return {
     ...authClient,
     ...nodeClient,
     server: {
       ...serverClient,
       power: {
-        ...powerClient
+        ...powerClient,
       },
       limits: {
-        ...limitsClient
+        ...limitsClient,
       },
       startup: {
-        ...startupClient
+        ...startupClient,
       },
       network: {
-        ...networkClient
+        ...networkClient,
       },
       logs: {
-        ...logsClient
-      }
-    }
+        ...logsClient,
+      },
+    },
   };
 }
 
@@ -140,7 +162,7 @@ export async function registerNode(node: NodeType) {
     grpc_token: undefined,
     usersSynced: false,
     trpc: getNodeClient(node.id, node.url),
-    grpc: getGrpcClient(node.url, () => nodes[node.id].grpc_token)
+    grpc: getGrpcClient(node.url, () => nodes[node.id].grpc_token),
   };
 
   checkNode(node);
@@ -173,7 +195,7 @@ async function checkNode(node: NodeType) {
         columns: { password: true },
       });
       const token = await nodes[node.id].grpc.authenticate({
-        password: dbNode?.password ?? node.password
+        password: dbNode?.password ?? node.password,
       });
       nodes[node.id].grpc_token = token.token;
     } catch (error) {
@@ -185,7 +207,7 @@ async function checkNode(node: NodeType) {
   if (!nodes[node.id].usersSynced) {
     console.info(`[${node.name}] Syncing users...`);
     try {
-    const users = await db.query.User.findMany();
+      const users = await db.query.User.findMany();
       await nodes[node.id].trpc.syncUsers.mutate(users);
       nodes[node.id].usersSynced = true;
     } catch (err) {
@@ -217,12 +239,19 @@ async function checkNode(node: NodeType) {
   }, 5000);
 }
 
-export async function handleNodeError(node: ConnectedNode, error: any, dbNode: NodeType | undefined = undefined) {
+export async function handleNodeError(
+  node: ConnectedNode,
+  error: unknown,
+  dbNode: NodeType | undefined = undefined,
+) {
   console.info(`[${node.name}] ERR: ${error}`);
   let errorHandled = false;
 
-  if ((error instanceof TRPCClientError && error.message === "fetch failed") 
-    || (error instanceof ClientError && error.message.includes("No connection established"))) {
+  if (
+    (error instanceof TRPCClientError && error.message === "fetch failed") ||
+    (error instanceof ClientError &&
+      error.message.includes("No connection established"))
+  ) {
     errorHandled = true;
     await db
       .update(schema.Node)
@@ -237,19 +266,24 @@ export async function handleNodeError(node: ConnectedNode, error: any, dbNode: N
       id: node.id,
       name: node.name,
       token: error instanceof TRPCClientError ? undefined : node.token,
-      grpc_token: error instanceof ClientError ? undefined: node.grpc_token,
+      grpc_token: error instanceof ClientError ? undefined : node.grpc_token,
       usersSynced: false,
       trpc: getNodeClient(node.id, data?.url ?? ""),
-      grpc: getGrpcClient(data?.url ?? "", () => nodes[node.id].grpc_token)
+      grpc: getGrpcClient(data?.url ?? "", () => nodes[node.id].grpc_token),
     };
-  } else if ((error instanceof TRPCClientError || error instanceof ClientError) && error.message.includes("NODE_UNAUTHORIZED")) {
+  } else if (
+    (error instanceof TRPCClientError || error instanceof ClientError) &&
+    error.message.includes("NODE_UNAUTHORIZED")
+  ) {
     errorHandled = true;
     await db
       .update(schema.Node)
       .set({ state: "AUTHENTICATION_ERROR" })
       .where(eq(schema.Node.id, node.id));
-    nodes[node.id].token = error instanceof TRPCClientError ? undefined : nodes[node.id].token;
-    nodes[node.id].grpc_token = error instanceof ClientError ? undefined: nodes[node.id].grpc_token
+    nodes[node.id].token =
+      error instanceof TRPCClientError ? undefined : nodes[node.id].token;
+    nodes[node.id].grpc_token =
+      error instanceof ClientError ? undefined : nodes[node.id].grpc_token;
     nodes[node.id].usersSynced = false;
   }
 

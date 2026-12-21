@@ -1,6 +1,6 @@
 import { boolean, pgEnum, pgTable, uuid, varchar } from "drizzle-orm/pg-core";
 import { createSelectSchema } from "drizzle-zod";
-import { z } from "zod";
+import type { z } from "zod";
 
 // Enums
 export const NodeState = pgEnum("NodeState", [
