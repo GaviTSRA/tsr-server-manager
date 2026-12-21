@@ -170,7 +170,7 @@ export async function registerNode(node: NodeType) {
 
 async function checkNode(node: NodeType) {
   console.info(`[${node.name}] Checking...`);
-  if (nodes[node.id].token === undefined) {
+  /*if (nodes[node.id].token === undefined) {
     console.info(`[${node.name}] Getting token...`);
     try {
       const dbNode = await db.query.Node.findFirst({
@@ -185,7 +185,7 @@ async function checkNode(node: NodeType) {
       handleNodeError(nodes[node.id], error, node);
       return;
     }
-  }
+  }*/
 
   if (nodes[node.id].grpc_token === undefined) {
     console.info(`[${node.name}] Getting grpc token...`);
@@ -204,7 +204,7 @@ async function checkNode(node: NodeType) {
     }
   }
 
-  if (!nodes[node.id].usersSynced) {
+  /*if (!nodes[node.id].usersSynced) {
     console.info(`[${node.name}] Syncing users...`);
     try {
       const users = await db.query.User.findMany();
@@ -218,11 +218,11 @@ async function checkNode(node: NodeType) {
       console.info(err);
       return;
     }
-  }
+  }*/
 
   try {
     console.info(`[${node.name}] Pinging...`);
-    await nodes[node.id].trpc.ping.query();
+    //await nodes[node.id].trpc.ping.query();
     await nodes[node.id].grpc.ping({});
     await db
       .update(schema.Node)

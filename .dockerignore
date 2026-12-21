@@ -3,6 +3,5 @@
 /client/node_modules
 /server/node_modules
 /node/node_modules
-/panel-postgres-data
-/node-postgres-data
+/docker
 /node-rs

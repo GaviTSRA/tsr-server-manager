@@ -2,9 +2,7 @@
 
 node/servers
 node/.env
-node-postgres-data
-node-postgres-data2
-panel-postgres-data
+docker
 node_modules
 
 /server/node_modules
