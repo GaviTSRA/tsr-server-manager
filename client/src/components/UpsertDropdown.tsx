@@ -1,11 +1,11 @@
-import { Dropdown, DropdownProps } from "./Dropdown";
-import { Error } from "./Error";
-import { MoonLoader } from "react-spinners";
+import type { TRPCClientErrorLike } from "@trpc/client";
+import type { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
 import { useEffect, useState } from "react";
 import { Check } from "react-feather";
+import { MoonLoader } from "react-spinners";
 import { Container } from "./Container";
-import { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
-import { TRPCClientErrorLike } from "@trpc/client";
+import { Dropdown, type DropdownProps } from "./Dropdown";
+import { ErrorDisplay } from "./ErrorDisplay";
 
 type ErrorType = TRPCClientErrorLike<{
   input: unknown;
@@ -29,37 +29,35 @@ export function UpsertDropdown({
   error?: ErrorType | null;
   fetching: boolean;
   success: boolean;
-} & Omit<DropdownProps, 'onSelect'>): JSX.Element {
+} & Omit<DropdownProps, "onSelect">) {
   const [edited, setEdited] = useState(false);
   const [internalError, setInternalError] = useState(
-    undefined as ErrorType | undefined | null
+    undefined as ErrorType | undefined | null,
   );
   const [internalFetching, setInternalFetching] = useState(false);
   const [internalSuccess, setInternalSuccess] = useState(false);
 
   useEffect(() => {
-    if (edited && !internalFetching) {
-      setInternalFetching(fetching);
-      if (fetching) {
-        setInternalError(null);
-        setInternalSuccess(false);
+    if (edited) {
+      if (!internalFetching) {
+        setInternalFetching(fetching);
+        if (fetching) {
+          setInternalError(null);
+          setInternalSuccess(false);
+        }
+      }
+      if (error) {
+        setInternalError(error);
+        setInternalFetching(false);
+        setEdited(false);
+      }
+      if (success) {
+        setInternalSuccess(success);
+        setInternalFetching(false);
+        setEdited(false);
       }
     }
-  }, [fetching]);
-  useEffect(() => {
-    if (edited && error) {
-      setInternalError(error);
-      setInternalFetching(false);
-      setEdited(false);
-    }
-  }, [error]);
-  useEffect(() => {
-    if (edited && success) {
-      setInternalSuccess(success);
-      setInternalFetching(false);
-      setEdited(false);
-    }
-  }, [success]);
+  }, [fetching, error, success, edited, internalFetching]);
 
   return (
     <Container
@@ -67,7 +65,7 @@ export function UpsertDropdown({
         <>
           <p className="font-bold mr-auto">{label}</p>
           {internalFetching && <MoonLoader size={18} color="white" />}
-          {internalError && <Error error={internalError} size="small" />}
+          {internalError && <ErrorDisplay error={internalError} size="small" />}
           {internalSuccess && (
             <Check size={20} color={"green"} strokeWidth={4} />
           )}

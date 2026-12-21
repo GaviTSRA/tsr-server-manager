@@ -1,6 +1,8 @@
+import clsx from "clsx";
+import type React from "react";
 import { Play, Square } from "react-feather";
-import { trpc } from "../trpc";
 import { MoonLoader } from "react-spinners";
+import { trpc } from "../trpc";
 
 export function ServerControls({
   serverId,
@@ -27,10 +29,10 @@ export function ServerControls({
   const genericClassName =
     "cursor-pointer bg-neutral-300 border-neutral-100 border text-sm rounded px-1 py-1 w-full h-full flex flex-row gap-1 items-center text-center transition-colors";
 
-  let controls: JSX.Element = <p>Unhandled: {status}</p>;
+  let controls: React.ReactNode = <p>Unhandled: {status}</p>;
   if (startServer.isPending || stopServer.isPending || killServer.isPending) {
     controls = (
-      <div className={genericClassName + " justify-center"}>
+      <div className={clsx("justify-center", { [genericClassName]: true })}>
         <MoonLoader size={16} color={"#fff"} />
       </div>
     );
@@ -42,7 +44,7 @@ export function ServerControls({
     controls = (
       <div
         onClick={() => startServer.mutate({ serverId, nodeId })}
-        className={genericClassName + " hover:bg-green-800"}
+        className={clsx("hover:bg-green-800", { [genericClassName]: true })}
       >
         <Play size={16} />
         <p>Start</p>
@@ -52,7 +54,7 @@ export function ServerControls({
     controls = (
       <div
         onClick={() => stopServer.mutate({ serverId, nodeId })}
-        className={genericClassName + " hover:bg-danger"}
+        className={clsx("hover:bg-danger", { [genericClassName]: true })}
       >
         <Square size={16} />
         <p>Stop</p>

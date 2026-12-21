@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { trpc } from "../trpc";
-import { Container } from "../components/Container";
 import { Plus, X } from "react-feather";
-import { Input } from "../components/Input";
 import { MoonLoader } from "react-spinners";
-import { Error } from "../components/Error";
-import { useServerQueryParams } from "../useServerQueryParams";
 import { Button } from "../components/Button";
+import { Container } from "../components/Container";
+import { ErrorDisplay } from "../components/ErrorDisplay";
+import { Input } from "../components/Input";
+import { trpc } from "../trpc";
+import { useServerQueryParams } from "../useServerQueryParams";
 
 export function NetworkTab() {
   const { nodeId, serverId } = useServerQueryParams();
@@ -20,13 +20,13 @@ export function NetworkTab() {
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
-    }
+    },
   );
   const writePorts = trpc.server.network.write.useMutation();
   const [newPort, setNewPort] = useState(null as string | null);
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   if (!ports) {
@@ -57,7 +57,7 @@ export function NetworkTab() {
                   },
                   {
                     onSuccess: () => refetch(),
-                  }
+                  },
                 )
               }
               icon={<X />}
@@ -78,13 +78,13 @@ export function NetworkTab() {
             if (!newPort) return;
             writePorts.mutate(
               {
-                ports: [...ports.ports, Number.parseInt(newPort)],
+                ports: [...ports.ports, Number.parseInt(newPort, 10)],
                 serverId,
                 nodeId,
               },
               {
                 onSuccess: () => refetch(),
-              }
+              },
             );
           }}
           disabled={!newPort || writePorts.isPending}

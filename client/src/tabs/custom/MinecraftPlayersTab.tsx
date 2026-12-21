@@ -1,10 +1,10 @@
 import { Rss, Shield, X } from "react-feather";
-import { Container } from "../../components/Container";
-import { Server } from "../../main";
-import { trpc } from "../../trpc";
 import { MoonLoader } from "react-spinners";
+import { Container } from "../../components/Container";
+import { ErrorDisplay } from "../../components/ErrorDisplay";
+import type { Server } from "../../main";
+import { trpc } from "../../trpc";
 import { useServerQueryParams } from "../../useServerQueryParams";
-import { Error } from "../../components/Error";
 
 function MinecraftPlayer({ name }: { name: string }) {
   return (
@@ -31,7 +31,7 @@ export function MinecraftPlayersTab({
       serverId,
       nodeId,
     },
-    { retry: false }
+    { retry: false },
   );
   const {
     data: ops,
@@ -42,7 +42,7 @@ export function MinecraftPlayersTab({
       serverId,
       nodeId,
     },
-    { retry: false }
+    { retry: false },
   );
 
   if (!server) {
@@ -65,11 +65,10 @@ export function MinecraftPlayersTab({
         }
       >
         <div className="flex flex-row gap-6 h-full flex-wrap">
-          {players &&
-            players.map((player: string) => (
-              <MinecraftPlayer name={player} key={player} />
-            ))}
-          {playersError && <Error error={playersError} />}
+          {players?.map((player: string) => (
+            <MinecraftPlayer name={player} key={player} />
+          ))}
+          {playersError && <ErrorDisplay error={playersError} />}
           {playersFetching && (
             <div className="flex flex-col items-center w-full">
               <MoonLoader size={40} color="#fff" />
@@ -95,11 +94,10 @@ export function MinecraftPlayersTab({
         }
       >
         <div className="flex flex-row gap-6 h-full flex-wrap">
-          {ops &&
-            ops.map((player: string) => (
-              <MinecraftPlayer name={player} key={player} />
-            ))}
-          {opsError && <Error error={opsError} />}
+          {ops?.map((player: string) => (
+            <MinecraftPlayer name={player} key={player} />
+          ))}
+          {opsError && <ErrorDisplay error={opsError} />}
           {opsFetching && !ops && (
             <div className="flex flex-col items-center w-full">
               <MoonLoader size={40} color="#fff" />

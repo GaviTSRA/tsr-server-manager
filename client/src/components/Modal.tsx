@@ -15,7 +15,7 @@ type ModalTab = {
   title: string;
   description: string;
   continueEnabled?: boolean;
-  body?: JSX.Element;
+  body?: React.ReactNode;
   onConfirm?: () => void;
   onCancel?: () => void;
 };
@@ -105,22 +105,20 @@ export const useModal = (tabs: ModalTab[]) => {
                 }
                 variant="confirm"
               >
-                <>
-                  {state === ModalState.FETCHING && (
-                    <MoonLoader size={18} color={"white"} />
-                  )}
-                  {state === ModalState.SUCCESS && (
-                    <Check size={22} className="text-success" />
-                  )}
-                  {state === ModalState.ERROR && (
-                    <X size={22} className="text-danger" />
-                  )}
-                  {state === ModalState.IDLE && (
-                    <p>
-                      {currentTab === tabs.length - 1 ? "Confirm" : "Continue"}
-                    </p>
-                  )}
-                </>
+                {state === ModalState.FETCHING && (
+                  <MoonLoader size={18} color={"white"} />
+                )}
+                {state === ModalState.SUCCESS && (
+                  <Check size={22} className="text-success" />
+                )}
+                {state === ModalState.ERROR && (
+                  <X size={22} className="text-danger" />
+                )}
+                {state === ModalState.IDLE && (
+                  <p>
+                    {currentTab === tabs.length - 1 ? "Confirm" : "Continue"}
+                  </p>
+                )}
               </Button>
             </div>
           </motion.div>

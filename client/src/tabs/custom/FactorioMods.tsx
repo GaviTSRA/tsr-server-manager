@@ -1,15 +1,13 @@
+import type { inferProcedureOutput } from "@trpc/server";
+import type { NodeRouter } from "@tsm/node";
+import { useState } from "react";
 import { MoonLoader } from "react-spinners";
-import { Server } from "../../main";
+import { Button } from "../../components/Button";
+import { ErrorDisplay } from "../../components/ErrorDisplay";
+import { Input } from "../../components/Input";
+import type { Server } from "../../main";
 import { trpc } from "../../trpc";
 import { useServerQueryParams } from "../../useServerQueryParams";
-import { Error } from "../../components/Error";
-import { Container } from "../../components/Container";
-import { Download, Package } from "react-feather";
-import { NodeRouter } from "@tsm/node";
-import { inferProcedureOutput } from "@trpc/server";
-import { Input } from "../../components/Input";
-import { useState } from "react";
-import { Button } from "../../components/Button";
 
 // function InstalledMod({
 //   mod,
@@ -46,7 +44,11 @@ function Mod({
 }) {
   const { nodeId, serverId } = useServerQueryParams();
 
-  let latestRelease = undefined;
+  let latestRelease:
+    | {
+        version: string;
+      }
+    | undefined;
   if (mod.releases && mod.releases.length > 0) {
     latestRelease = mod.releases.reduce((latest, current) => {
       return !latest || current.released_at > latest.released_at
@@ -84,8 +86,8 @@ function Mod({
               {
                 onSuccess: () => alert("Mod installed!"),
                 onError: (error) =>
-                  alert("Error installing mod: " + error.message),
-              }
+                  alert(`Error installing mod: ${error.message}`),
+              },
             )
           }
         >
@@ -105,8 +107,8 @@ function Mod({
               {
                 onSuccess: () => refetch?.(),
                 onError: (error) =>
-                  alert("Error toggling mod: " + error.message),
-              }
+                  alert(`Error toggling mod: ${error.message}`),
+              },
             )
           }
         >
@@ -131,32 +133,29 @@ function InstalledMods() {
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         refetchInterval: -1,
-      }
+      },
     );
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        {data &&
-          data.map((mod) => (
-            <Mod
-              key={mod.info.name}
-              mod={mod.info}
-              enabled={mod.enabled}
-              refetch={refetch}
-            />
-          ))}
-        {isFetching && (
-          <div className="w-full h-full flex p-4 items-center justify-center">
-            <MoonLoader size={50} color={"#FFFFFF"} />
-          </div>
-        )}
-      </div>
-    </>
+    <div className="flex flex-col gap-4">
+      {data?.map((mod) => (
+        <Mod
+          key={mod.info.name}
+          mod={mod.info}
+          enabled={mod.enabled}
+          refetch={refetch}
+        />
+      ))}
+      {isFetching && (
+        <div className="w-full h-full flex p-4 items-center justify-center">
+          <MoonLoader size={50} color={"#FFFFFF"} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -171,14 +170,14 @@ function DownloadMods() {
       {
         serverId,
         nodeId,
-        page: parseInt(page) || 1,
+        page: parseInt(page, 10) || 1,
         search: searchString || undefined,
       },
-      { retry: false, refetchOnWindowFocus: false }
+      { retry: false, refetchOnWindowFocus: false },
     );
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
   return (
     <>
@@ -197,8 +196,9 @@ function DownloadMods() {
         />
       </div>
       <div className="flex flex-col gap-4">
-        {data &&
-          data.mods.map((mod) => <Mod key={mod.name} mod={mod} installable />)}
+        {data?.mods.map((mod) => (
+          <Mod key={mod.name} mod={mod} installable />
+        ))}
         {isFetching && (
           <div className="w-full h-full flex p-4 items-center justify-center">
             <MoonLoader size={50} color={"#FFFFFF"} />
@@ -220,7 +220,9 @@ export function FactorioModsTab({ server }: { server: Server | undefined }) {
 
   return (
     <div>
-      <Container
+      <InstalledMods />
+      <DownloadMods />
+      {/* <Container
         tabs={[
           {
             title: (
@@ -241,7 +243,7 @@ export function FactorioModsTab({ server }: { server: Server | undefined }) {
             content: <DownloadMods />,
           },
         ]}
-      />
+      /> */}
     </div>
   );
 }

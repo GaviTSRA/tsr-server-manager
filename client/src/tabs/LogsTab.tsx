@@ -1,25 +1,22 @@
-import { trpc } from "../trpc";
-import { Container } from "../components/Container";
-import { MoonLoader } from "react-spinners";
-import { Error } from "../components/Error";
 import {
+  columnSizingFeature,
   createColumnHelper,
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  Row,
+  type Row,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
-import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import type { inferProcedureOutput } from "@trpc/server";
+import type { AppRouter } from "@tsm/server";
+import { useRef } from "react";
 import { Check, X } from "react-feather";
+import { MoonLoader } from "react-spinners";
+import { Container } from "../components/Container";
+import { ErrorDisplay } from "../components/ErrorDisplay";
+import { trpc } from "../trpc";
 import { useServerQueryParams } from "../useServerQueryParams";
 
-type Log = {
-  timestamp: Date | undefined;
-  user: string;
-  log: string;
-  success: boolean;
-};
+type Log = inferProcedureOutput<AppRouter["server"]["logs"]["read"]>[number];
 
 export function LogsTab() {
   const { nodeId, serverId } = useServerQueryParams();
@@ -29,50 +26,56 @@ export function LogsTab() {
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
-    }
+    },
   );
 
-  const columnHelper = createColumnHelper<Log>();
+  const features = tableFeatures({
+    columnSizingFeature,
+  });
 
-  const columns = useMemo(
-    () => [
-      columnHelper.accessor("success", {
-        size: 35,
-        header: () => <p></p>,
-        cell: (cell) => (
-          <div>
-            {cell.getValue() ? (
-              <Check className="text-success" size={16} />
-            ) : (
-              <X className="text-danger" size={16} />
-            )}
-          </div>
-        ),
-      }),
-      columnHelper.accessor("user", {
-        size: 120,
-        header: () => <p className="py-1">User</p>,
-        cell: (cell) => cell.getValue(),
-      }),
-      columnHelper.accessor("timestamp", {
-        size: 180,
-        header: () => <p>Date</p>,
-        cell: (cell) => new Date(cell.getValue()!).toLocaleString(),
-      }),
-      columnHelper.accessor("log", {
-        size: 600,
-        header: () => <p>Log</p>,
-        cell: (cell) =>cell.getValue(),
-      }),
-    ],
-    [columnHelper]
-  );
+  const columnHelper = createColumnHelper<typeof features, Log>();
 
-  const table = useReactTable<Log>({
+  const columns = columnHelper.columns([
+    columnHelper.accessor("success", {
+      size: 35,
+      header: () => <p></p>,
+      cell: (cell) => (
+        <div>
+          {cell.getValue() ? (
+            <Check className="text-success" size={16} />
+          ) : (
+            <X className="text-danger" size={16} />
+          )}
+        </div>
+      ),
+    }),
+    columnHelper.accessor("user", {
+      size: 120,
+      header: () => <p className="py-1">User</p>,
+      cell: (cell) => cell.getValue(),
+    }),
+    columnHelper.accessor("timestamp", {
+      size: 180,
+      header: () => <p>Date</p>,
+      cell: (cell) => {
+        const value = cell.getValue();
+        if (value) {
+          return new Date(value).toLocaleString();
+        }
+        return "Invalid Date";
+      },
+    }),
+    columnHelper.accessor("log", {
+      size: 600,
+      header: () => <p>Log</p>,
+      cell: (cell) => cell.getValue(),
+    }),
+  ]);
+
+  const table = useTable<typeof features, Log>({
+    features,
     columns,
     data: logs ?? [],
-    getCoreRowModel: getCoreRowModel(),
-    debugTable: true,
   });
 
   const { rows } = table.getRowModel();
@@ -94,7 +97,7 @@ export function LogsTab() {
   });
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   if (!logs) {
@@ -124,10 +127,7 @@ export function LogsTab() {
                       width: header.getSize(),
                     }}
                   >
-                      {flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
+                    <table.FlexRender header={header} />
                   </th>
                 );
               })}
@@ -141,7 +141,7 @@ export function LogsTab() {
           }}
         >
           {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-            const row = rows[virtualRow.index] as Row<Log>;
+            const row = rows[virtualRow.index] as Row<typeof features, Log>;
             return (
               <tr
                 data-index={virtualRow.index}
@@ -152,19 +152,16 @@ export function LogsTab() {
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
-                {row.getVisibleCells().map((cell) => {
+                {row.getAllCells().map((cell) => {
                   return (
                     <td
                       key={cell.id}
-                      className="flex text-xs items-center border-r last:border-r-0 border-neutral-100 px-[6px] py-[3px]"
+                      className="flex text-xs items-center border-r last:border-r-0 border-neutral-100 px-1.5 py-0.75"
                       style={{
                         width: cell.column.getSize(),
                       }}
                     >
-                      {flexRender(  
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                      <table.FlexRender cell={cell} />
                     </td>
                   );
                 })}

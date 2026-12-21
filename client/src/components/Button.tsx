@@ -1,8 +1,8 @@
-import { TRPCClientErrorLike } from "@trpc/client";
-import { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
+import type { TRPCClientErrorLike } from "@trpc/client";
+import type { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
 import { Check } from "react-feather";
 import { MoonLoader } from "react-spinners";
-import { Error } from "./Error";
+import { ErrorDisplay } from "./ErrorDisplay";
 
 const variants = {
   neutral:
@@ -22,12 +22,12 @@ export function Button({
   icon,
   query,
 }: {
-  children?: JSX.Element | JSX.Element[] | string;
+  children?: React.ReactNode;
   disabled?: boolean;
   onClick?: () => void;
   variant?: "neutral" | "confirm" | "danger";
   className?: string;
-  icon?: JSX.Element;
+  icon?: React.ReactNode;
   query?: {
     isSuccess: boolean;
     isPending: boolean;
@@ -54,8 +54,8 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
     >
-      {query?.error && <Error error={query.error} />}
-      {(!query || !query.error) && (
+      {query?.error && <ErrorDisplay error={query.error} />}
+      {!query?.error && (
         <>
           {actualIcon}
           {children}

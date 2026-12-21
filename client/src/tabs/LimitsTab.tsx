@@ -1,11 +1,11 @@
+import type { RestartPolicy } from "@tsm/server";
 import { useEffect, useState } from "react";
-import { trpc } from "../trpc";
 import { MoonLoader } from "react-spinners";
-import { Error } from "../components/Error";
-import { UpsertInput } from "../components/UpsertInput";
+import { ErrorDisplay } from "../components/ErrorDisplay";
 import { UpsertDropdown } from "../components/UpsertDropdown";
+import { UpsertInput } from "../components/UpsertInput";
+import { trpc } from "../trpc";
 import { useServerQueryParams } from "../useServerQueryParams";
-import { RestartPolicy } from "@tsm/server";
 
 export function LimitsTab() {
   const { nodeId, serverId } = useServerQueryParams();
@@ -15,17 +15,17 @@ export function LimitsTab() {
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
-    }
+    },
   );
   const writeLimits = trpc.server.limits.write.useMutation();
 
   const [cpuLimit, setCpuLimit] = useState(null as number | null);
   const [ramLimit, setRamLimit] = useState(null as number | null);
   const [restartPolicy, setRestartPolicy] = useState(
-    null as RestartPolicy | null
+    null as RestartPolicy | null,
   );
   const [restartRetryCount, setRestartRetryCount] = useState(
-    null as number | null
+    null as number | null,
   );
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function LimitsTab() {
   }, [limits]);
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   if (!cpuLimit || !ramLimit || !restartPolicy || !restartRetryCount) {
@@ -74,7 +74,7 @@ export function LimitsTab() {
           type="number"
           mutate={(value) =>
             writeLimits.mutate({
-              ram: Number.parseInt(value),
+              ram: Number.parseInt(value, 10),
               serverId,
               nodeId,
             })
@@ -88,27 +88,28 @@ export function LimitsTab() {
         <UpsertDropdown
           label="Restart Policy"
           description="The restart policy to use"
-          values={
-            [
-              {
-                value: "NO",
-                label: "No",
-                description: "Do not restart"
-              }, {
-                value: "ON_FAILURE",
-                label: "On Failure",
-                description: "Restart when the process ends with a bad exit code"
-              }, {
-                value: "UNLESS_STOPPED",
-                label: "Unless Stopped",
-                description: "Restart when the server wasn't stopped by the user"
-              }, {
-                value: "ALWAYS",
-                label: "Always",
-                description: "Always restart"
-              }
-            ]
-          }
+          values={[
+            {
+              value: "NO",
+              label: "No",
+              description: "Do not restart",
+            },
+            {
+              value: "ON_FAILURE",
+              label: "On Failure",
+              description: "Restart when the process ends with a bad exit code",
+            },
+            {
+              value: "UNLESS_STOPPED",
+              label: "Unless Stopped",
+              description: "Restart when the server wasn't stopped by the user",
+            },
+            {
+              value: "ALWAYS",
+              label: "Always",
+              description: "Always restart",
+            },
+          ]}
           defaultValue={restartPolicy}
           mutate={(value) =>
             writeLimits.mutate({
@@ -128,7 +129,7 @@ export function LimitsTab() {
           type="number"
           mutate={(value) =>
             writeLimits.mutate({
-              restartRetryCount: Number.parseInt(value),
+              restartRetryCount: Number.parseInt(value, 10),
               serverId,
               nodeId,
             })

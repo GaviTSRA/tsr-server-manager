@@ -1,83 +1,78 @@
-import { KeyboardEvent, useEffect, useMemo, useState } from "react";
-import AnsiToHtml from "ansi-to-html";
-import { trpc } from "../trpc";
-import { Input } from "../components/Input";
-import { Container } from "../components/Container";
+import type { ServerInfoResponse, StatsResponse } from "@tsm/server";
+import Ansi from "ansi-to-react";
+import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Cpu, Rss, Server } from "react-feather";
-import { VictoryArea, VictoryAxis, VictoryChart, VictoryTheme } from "victory";
-import { Error, ErrorType } from "../components/Error";
-import { MoonLoader } from "react-spinners";
-import { ServerInfoResponse, StatsResponse } from "@tsm/server";
-import { useServerQueryParams } from "../useServerQueryParams";
-import { Virtuoso } from "react-virtuoso";
-import { FaCircleCheck, FaRegCircle  } from "react-icons/fa6";
-import { Spinner } from "../components/Spinner";
+import { FaCircleCheck, FaRegCircle } from "react-icons/fa6";
 import { GoSkipFill } from "react-icons/go";
+import { MoonLoader } from "react-spinners";
+import { Virtuoso } from "react-virtuoso";
+import { VictoryArea, VictoryAxis, VictoryChart, VictoryTheme } from "victory";
+import { Container } from "../components/Container";
+import { ErrorDisplay, type ErrorType } from "../components/ErrorDisplay";
+import { Input } from "../components/Input";
 import { ProgressBar } from "../components/ProgressBar";
+import { Spinner } from "../components/Spinner";
+import { trpc } from "../trpc";
+import { useServerQueryParams } from "../useServerQueryParams";
+import { range } from "../util";
 
 export function ConsoleTab({
   stats,
   statsError,
   logs,
   logsError,
-  server
+  server,
 }: {
   stats: StatsResponse[];
   statsError: ErrorType | null;
   logs: string[];
   logsError: ErrorType | null;
-  server: ServerInfoResponse | undefined
+  server: ServerInfoResponse | undefined;
 }) {
   const { nodeId, serverId } = useServerQueryParams();
 
-  const ansiConverter = new AnsiToHtml();
-
   const [cpuUsage, setCpuUsage] = useState(0);
-  const [cpuLimit, setCpuLimit] = useState(
-    undefined as number | undefined
-  );
+  const [cpuLimit, setCpuLimit] = useState(undefined as number | undefined);
   const [ramUsage, setRamUsage] = useState(0);
-  const [ramLimit, setRamLimit] = useState(
-    undefined as number | undefined
-  );
+  const [ramLimit, setRamLimit] = useState(undefined as number | undefined);
   const [networkIn, setNetworkIn] = useState(0);
   const [networkOut, setNetworkOut] = useState(0);
 
-   const { data: limits } = trpc.server.limits.read.useQuery(
-      { serverId, nodeId },
-      {
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-        retry: 1,
-      }
-    );
+  const { data: limits } = trpc.server.limits.read.useQuery(
+    { serverId, nodeId },
+    {
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: 1,
+    },
+  );
 
   useEffect(() => {
-      if (!limits) return;
-      setCpuLimit(limits.cpu * 100);
-      setRamLimit(limits.ram);
-    }, [limits]);
+    if (!limits) return;
+    setCpuLimit(limits.cpu * 100);
+    setRamLimit(limits.ram);
+  }, [limits]);
 
   useEffect(() => {
     if (!stats || stats.length === 0) return;
     const latestStats = stats[stats.length - 1];
-    if (latestStats.cpu)
-      setCpuUsage(Math.round(latestStats.cpu * 100) / 100);
+    if (latestStats.cpu) setCpuUsage(Math.round(latestStats.cpu * 100) / 100);
     if (latestStats.ram)
       setRamUsage(
-        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100
+        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100,
       );
     if (latestStats.networkIn) {
       setNetworkIn(Math.round(latestStats.networkIn / 1024));
     }
     if (latestStats.networkOut) {
       setNetworkOut(Math.round(latestStats.networkOut / 1024));
-    }if (!limits || !limits.ram && latestStats.ram) {
+    }
+    if (!limits || (!limits.ram && latestStats.ram)) {
       setRamLimit(
-        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100
+        Math.round((latestStats.ram / 1024 / 1024 / 1024) * 100) / 100,
       );
     }
-  }, [stats]);
+  }, [stats, limits]);
 
   const [command, setCommand] = useState("");
 
@@ -90,19 +85,10 @@ export function ConsoleTab({
         { command, serverId, nodeId },
         {
           onSuccess: () => setCommand(""),
-        }
+        },
       );
     }
   };
-
-  function range(start: number, stop: number, step: number) {
-    const a = [start];
-    let b = start;
-    while (b < stop) {
-      a.push((b += step || 1));
-    }
-    return a;
-  }
 
   const axisStyle = {
     axis: {
@@ -117,8 +103,10 @@ export function ConsoleTab({
   };
 
   const displayedStats = useMemo(() => {
-    return stats.sort((a,b) => (a.timestamp ?? 0) > (b.timestamp ?? 0) ? 1 : -1)
-  },[stats]);
+    return stats.sort((a, b) =>
+      (a.timestamp ?? 0) > (b.timestamp ?? 0) ? 1 : -1,
+    );
+  }, [stats]);
 
   const chartHeight = 230;
 
@@ -150,42 +138,60 @@ export function ConsoleTab({
       <div className="bg-neutral-150 border-neutral-400 border-x border-t mt-auto w-full 2xl:w-2/3 h-full rounded flex flex-col relative">
         {logsError ? (
           <Container className="h-full rounded-b-none!" expanded={true}>
-            <Error error={logsError} />
+            <ErrorDisplay error={logsError} />
           </Container>
         ) : (
           <>
-            {server && server.installSteps.length != 0 && 
+            {server && server.installSteps.length !== 0 && (
               <div className="absolute w-full h-full bg-black/90 rounded z-10 px-4 py-2 flex flex-col items-center justify-center">
                 <div className="text-left flex flex-col gap-1">
-                  {server.installSteps.map(step => {
-                    let icon;
+                  {server.installSteps.map((step) => {
+                    let icon = <FaRegCircle size={16} />;
                     if (step.status === "WAITING") {
-                      icon = <FaRegCircle size={16} className="text-secondary-text"/>
+                      icon = (
+                        <FaRegCircle
+                          size={16}
+                          className="text-secondary-text"
+                        />
+                      );
                     } else if (step.status === "SKIPPED") {
-                      icon = <GoSkipFill size={16}  className="text-secondary-text"/>
+                      icon = (
+                        <GoSkipFill size={16} className="text-secondary-text" />
+                      );
                     } else if (step.status === "ACTIVE") {
-                      icon = <Spinner size={16}/>
+                      icon = <Spinner size={16} />;
                     } else if (step.status === "COMPLETE") {
-                      icon = <FaCircleCheck size={16} className="text-success"/>
+                      icon = (
+                        <FaCircleCheck size={16} className="text-success" />
+                      );
                     }
                     return (
-                      <div className="flex flex-col">
+                      <div className="flex flex-col" key={step.id}>
                         <div className="flex flex-row items-center gap-2">
                           {icon}
                           <p className="text-white">{step.text}</p>
                         </div>
-                        {step.type === "PROGRESS" && step.status !== "WAITING" && step.status !== "SKIPPED" && <ProgressBar progress={step.progress ?? 0} />}
+                        {step.type === "PROGRESS" &&
+                          step.status !== "WAITING" &&
+                          step.status !== "SKIPPED" && (
+                            <ProgressBar progress={step.progress ?? 0} />
+                          )}
                         <div>
-                          {step.logs.map(log => (
-                            <p className="text-secondary-text pl-6 text-xs">{log}</p>
+                          {step.logs.map((log) => (
+                            <p
+                              className="text-secondary-text pl-6 text-xs"
+                              key={log}
+                            >
+                              {log}
+                            </p>
                           ))}
                         </div>
                       </div>
-                    )
+                    );
                   })}
                 </div>
               </div>
-            }
+            )}
             <Virtuoso
               className="pb-4"
               style={{ height: "100%", width: "100%" }}
@@ -193,12 +199,9 @@ export function ConsoleTab({
               increaseViewportBy={{ top: 200, bottom: 400 }}
               followOutput="smooth"
               itemContent={(index) => (
-                <div
-                  className="px-2 font-mono text-xs whitespace-pre-wrap wrap-break-word"
-                  dangerouslySetInnerHTML={{
-                    __html: ansiConverter.toHtml(logs[index]),
-                  }}
-                />
+                <div className="px-2 font-mono leading-tight text-xs whitespace-pre-wrap wrap-break-word text-white">
+                  <Ansi useClasses>{logs[index]}</Ansi>
+                </div>
               )}
             />
           </>
@@ -215,7 +218,7 @@ export function ConsoleTab({
           <div className="px-1 flex items-center bg-neutral-300 rounded-br border-b-2 border-neutral-400 peer-focus:border-primary-100 transition-colors duration-300">
             {runCommand.isPending && <MoonLoader size={20} color="white" />}
             {runCommand.error && (
-              <Error error={runCommand.error} size="small" />
+              <ErrorDisplay error={runCommand.error} size="small" />
             )}
             {runCommand.isSuccess && (
               <Check size={20} color={"green"} strokeWidth={4} />
@@ -226,7 +229,7 @@ export function ConsoleTab({
       <div className="2xl:mx-4 w-full mt-4 2xl:mt-0 2xl:w-1/3 flex flex-col gap-2 h-full">
         {statsError ? (
           <Container expanded={true} className="h-full">
-            <Error error={statsError} />
+            <ErrorDisplay error={statsError} />
           </Container>
         ) : stats ? (
           <div className="flex flex-col lg:flex-row 2xl:flex-col place-content-between h-full gap-4">
@@ -283,7 +286,9 @@ export function ConsoleTab({
                   <div className="ml-auto flex flex-row gap-2">
                     <p>{Number.isNaN(ramUsage) ? 0 : ramUsage} GB</p>
                     {ramLimit && (
-                      <p className="text-secondary-text">/ {ramLimit / 1024} GB</p>
+                      <p className="text-secondary-text">
+                        / {ramLimit / 1024} GB
+                      </p>
                     )}
                   </div>
                 </div>
@@ -308,7 +313,7 @@ export function ConsoleTab({
                                 : 1024
                               : 512) *
                               1024 *
-                              1024
+                              1024,
                           )
                         : undefined
                     }
@@ -316,7 +321,10 @@ export function ConsoleTab({
                     style={axisStyle}
                   />
                   <VictoryArea
-                    data={displayedStats.map((stat, i) => ({ x: i, y: stat.ram }))}
+                    data={displayedStats.map((stat, i) => ({
+                      x: i,
+                      y: stat.ram,
+                    }))}
                     style={{
                       data: {
                         fill: "url(#ramGradient)",

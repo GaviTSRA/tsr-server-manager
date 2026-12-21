@@ -5,13 +5,15 @@ export type DropdownProps = {
   onSelect: (value: string) => void;
   placeholder?: string;
   color?: string;
-  values: string[] |  {
-    value: string;
-    label: string;
-    description: string;
-  }[];
+  values:
+    | string[]
+    | {
+        value: string;
+        label: string;
+        description: string;
+      }[];
   defaultValue?: string;
-  render?: (option: string) => JSX.Element;
+  render?: (option: string) => React.ReactNode;
 };
 
 export function Dropdown({
@@ -35,9 +37,20 @@ export function Dropdown({
         }
       >
         {selected && typeof values[0] === "string" && render(selected)}
-        {selected && typeof values[0] !== "string" && (<p>{(values.find(entry => typeof entry !== "string" && entry.value === selected) as {
-          label: string
-        }).label}</p>)}
+        {selected && typeof values[0] !== "string" && (
+          <p>
+            {
+              (
+                values.find(
+                  (entry) =>
+                    typeof entry !== "string" && entry.value === selected,
+                ) as {
+                  label: string;
+                }
+              ).label
+            }
+          </p>
+        )}
         <p>{!selected && (placeholder ?? "Select an option...")}</p>
         <div className="ml-auto text-secondary-text">
           {open && <ChevronUp />}
@@ -50,7 +63,7 @@ export function Dropdown({
             className="fixed top-0 left-0 w-full h-full z-50"
             onClick={() => setOpen(false)}
           ></div>
-          {values.map((value, index) => {
+          {values.map((value) => {
             if (typeof value === "string") {
               return (
                 <div
@@ -61,11 +74,11 @@ export function Dropdown({
                     setSelected(value);
                     onSelect(value);
                   }}
-                  key={index}
+                  key={value}
                 >
                   {render(value)}
                 </div>
-              )
+              );
             } else {
               return (
                 <div
@@ -76,14 +89,16 @@ export function Dropdown({
                     setSelected(value.value);
                     onSelect(value.value);
                   }}
-                  key={index}
+                  key={value.label}
                 >
                   <div className="flex flex-col">
                     <p>{value.label}</p>
-                    <p className="text-secondary-text text-sm">{value.description}</p>
+                    <p className="text-secondary-text text-sm">
+                      {value.description}
+                    </p>
                   </div>
                 </div>
-              )
+              );
             }
           })}
         </div>

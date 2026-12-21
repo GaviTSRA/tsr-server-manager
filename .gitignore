@@ -7,9 +7,6 @@ node-postgres-data2
 panel-postgres-data
 node_modules
 
-/client/node_modules
-client/.env
-
 /server/node_modules
 server/.env
 /server/src/generated

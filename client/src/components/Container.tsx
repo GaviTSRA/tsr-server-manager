@@ -1,89 +1,50 @@
-import { LegacyRef, useMemo, useState } from "react";
+import { clsx } from "clsx";
+import type { LegacyRef } from "react";
 
-type InputProps =
-  | {
-      className?: string;
-      expanded?: boolean;
-      onClick?: () => void;
-      innerRef?: LegacyRef<HTMLDivElement>;
-    } & (
-      | {
-          title?: JSX.Element | JSX.Element[];
-          children: JSX.Element | JSX.Element[];
-        }
-      | {
-          tabs: {
-            title: JSX.Element;
-            content: JSX.Element | JSX.Element[];
-          }[];
-        }
-    );
+type InputProps = {
+  className?: string;
+  expanded?: boolean;
+  onClick?: () => void;
+  innerRef?: LegacyRef<HTMLDivElement>;
+  title?: React.ReactNode;
+  children: React.ReactNode;
+};
 
 export function Container({
   className,
   onClick,
   expanded,
   innerRef,
-  ...props
+  children,
+  title,
 }: InputProps) {
-  const [tab, setTab] = useState(0);
-  const tabContent = useMemo(
-    () => "tabs" in props && props.tabs[tab].content,
-    [props, tab]
-  );
-
-  if ("children" in props) {
-    const { children, title } = props;
-    return (
-      <div
-        onClick={onClick}
-        className={`${expanded ? "h-full" : "h-fit"} shadow-xl`}
-      >
-        {title && (
-          <div className="border-neutral-400 border-x border-t rounded-t">
-            <div className="w-full flex flex-row items-center gap-1 px-2 py-1 bg-neutral-200 rounded-t border-b border-neutral-400">
-              {title}
-            </div>
+  return (
+    <div
+      onClick={onClick}
+      className={clsx("shadow-xl", {
+        "h-full": expanded,
+        "h-fit": !expanded,
+      })}
+    >
+      {title && (
+        <div className="border-neutral-400 border-x border-t rounded-t">
+          <div className="w-full flex flex-row items-center gap-1 px-2 py-1 bg-neutral-200 rounded-t border-b border-neutral-400">
+            {title}
           </div>
-        )}
-        <div
-          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b p-1 ${
-            title ? "" : "rounded-t border-t"
-          } ${className ?? ""}`}
-          ref={innerRef}
-        >
-          {children}
         </div>
-      </div>
-    );
-  } else {
-    return (
+      )}
       <div
-        onClick={onClick}
-        className={`${expanded ? "h-full" : "h-fit"} shadow-xl`}
+        className={clsx(
+          "bg-neutral-200 border-neutral-400 border-x border-b rounded-b p-1",
+          {
+            "rounded-t border-t": title === undefined,
+            [className ?? ""]: true,
+          },
+        )}
+        ref={innerRef}
       >
-        <div className="border-neutral-400 bg-neutral-200 border-b-2 border-b-neutral-150 border-x border-t rounded-t flex flex-row gap-4 items-center">
-          {props.tabs.map((tabData, index) => (
-            <div
-              key={index}
-              className={`w-fit flex flex-row items-center gap-2 px-4 py-2 cursor-pointer ${
-                index === tab ? "bg-neutral-300" : ""
-              }`}
-              onClick={() => setTab(index)}
-            >
-              {tabData.title}
-            </div>
-          ))}
-        </div>
-        <div
-          className={`bg-neutral-200 border-neutral-400 border-x border-b rounded-b p-2 ${
-            className ?? ""
-          }`}
-          ref={innerRef}
-        >
-          {tabContent}
-        </div>
+        {children}
       </div>
-    );
-  }
+    </div>
+  );
 }

@@ -1,5 +1,5 @@
-import { TRPCClientErrorLike } from "@trpc/react-query";
-import { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
+import type { TRPCClientErrorLike } from "@trpc/react-query";
+import type { DefaultErrorShape } from "@trpc/server/unstable-core-do-not-import";
 import { AlertTriangle, Frown, HelpCircle, Lock } from "react-feather";
 
 export type ErrorType = TRPCClientErrorLike<{
@@ -9,13 +9,13 @@ export type ErrorType = TRPCClientErrorLike<{
   errorShape: DefaultErrorShape;
 }>;
 
-export function Error({
+export function ErrorDisplay({
   error,
   size,
 }: {
   error: ErrorType;
   size?: "small";
-}): JSX.Element {
+}) {
   if (!error.data) {
     return (
       <div className="w-full h-full flex flex-col gap-2 items-center justify-center">

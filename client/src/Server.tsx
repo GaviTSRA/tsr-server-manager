@@ -1,46 +1,47 @@
+import { AnimatePresence, motion } from "motion/react";
+import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  PlayCircle,
-  Terminal,
-  File,
-  StopCircle,
-  ArrowUpCircle,
   AlertCircle,
-  Server as ServerIcon,
-  Cpu,
-  Settings,
-  Users,
-  Book,
-  Rss,
-  ChevronLeft,
-  Sidebar,
-  Package,
   ArrowDownCircle,
+  ArrowUpCircle,
+  Book,
+  ChevronLeft,
+  Cpu,
+  File,
+  Package,
+  PlayCircle,
+  Rss,
+  Server as ServerIcon,
+  Settings,
+  Sidebar,
+  StopCircle,
+  Terminal,
+  Users,
 } from "react-feather";
 import { Link, useNavigate } from "react-router-dom";
-import { Error } from "./components/Error";
-import { LimitsTab } from "./tabs/LimitsTab";
+import { MoonLoader } from "react-spinners";
+import type { StatsResponse } from "../../server/src/generated/server";
+import { ErrorDisplay } from "./components/ErrorDisplay";
+import { ServerControls } from "./components/ServerControls";
 import { ConsoleTab } from "./tabs/ConsoleTab";
+import { FactorioModsTab } from "./tabs/custom/FactorioMods";
+import { MinecraftModsTab } from "./tabs/custom/MinecraftMods";
+import { MinecraftPlayersTab } from "./tabs/custom/MinecraftPlayersTab";
+import { FilesTab } from "./tabs/FilesTab";
+import { LimitsTab } from "./tabs/LimitsTab";
+import { LogsTab } from "./tabs/LogsTab";
 import { NetworkTab } from "./tabs/NetworkTab";
 import { StartupTab } from "./tabs/StartupTab";
-import { FilesTab } from "./tabs/FilesTab";
-import { MoonLoader } from "react-spinners";
 import { UsersTab } from "./tabs/UsersTab";
-import { LogsTab } from "./tabs/LogsTab";
-import { MinecraftPlayersTab } from "./tabs/custom/MinecraftPlayersTab";
-import { AnimatePresence, motion } from "motion/react";
-import { ServerControls } from "./components/ServerControls";
-import { useServerQueryParams } from "./useServerQueryParams";
-import { MinecraftModsTab } from "./tabs/custom/MinecraftMods";
-import { FactorioModsTab } from "./tabs/custom/FactorioMods";
-import { StatsResponse } from "../../server/src/generated/server";
 import { trpc } from "./trpc";
+import { useServerQueryParams } from "./useServerQueryParams";
 
 type Tab = {
   id: string;
   title: string;
-  icon: JSX.Element;
-  tab: JSX.Element;
+  icon: React.ReactNode;
+  tab: React.ReactNode;
   custom?: boolean;
 };
 
@@ -96,25 +97,25 @@ export function Server() {
       enabled: serverId !== undefined && queryEnabled,
       retry: 1,
       refetchInterval: 1000,
-    }
+    },
   );
-  const { data: serverTypes, error: serverTypesError } =
+  const { data: _serverTypes, error: serverTypesError } =
     trpc.serverTypes.useQuery();
 
-  const [customTabs, setCustomTabs] = useState([] as string[]);
+  const [customTabs, _setCustomTabs] = useState([] as string[]);
 
-  useEffect(() => {
-    if (server && server.type && serverTypes) {
+  /*useEffect(() => {
+    if (server?.type && serverTypes) {
       const type = serverTypes
         .find((type) => type.nodeId === nodeId)
         ?.serverTypes.find((type) => type.id === server.type);
-      /*if (type && type.tabs) {
+      if (type && type.tabs) {
         setCustomTabs(type.tabs);
       } else {
         setCustomTabs([]);
-      }*/
+      }
     }
-  }, [server, serverTypes, nodeId]);
+  }, [server, serverTypes, nodeId]);*/
 
   useEffect(() => {
     if (error) {
@@ -123,13 +124,35 @@ export function Server() {
   }, [error]);
 
   // const [status, setStatus] = useState("");
-  const [statusIcon, setStatusIcon] = useState(null as JSX.Element | null);
+  const [statusIcon, setStatusIcon] = useState(null as React.ReactNode | null);
   const [logs, setLogs] = useState([] as string[]);
   const [stats, setStats] = useState([] as StatsResponse[]);
   const [wasOffline, setWasOffline] = useState(
-    server ? server.status !== "RUNNING" : false
+    server ? server.status !== "RUNNING" : false,
   );
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const { reset: resetLogs, error: logsError } =
+    trpc.server.consoleLogs.useSubscription(
+      { serverId, nodeId },
+      {
+        onData: (data) => {
+          setLogs((prev) => {
+            let prevEntries = prev;
+            if (prev.length > 1000) {
+              prevEntries = prev.slice(prev.length - 1000, prev.length);
+            }
+            return [
+              ...prevEntries,
+              ...data.split("\n").filter((el) => el !== ""),
+            ];
+          });
+        },
+        onError: (err) => {
+          console.error(err);
+        },
+      },
+    );
 
   useEffect(() => {
     if (!server) return;
@@ -168,50 +191,25 @@ export function Server() {
         // setStatus("Dead");
         break;
     }
-  }, [server]);
+  }, [server, resetLogs, wasOffline]);
 
-  const { error: statsError } =
-    trpc.server.status.useSubscription(
-      { serverId, nodeId },
-      {
-        onData: (data) => {
-          setStats((prev) => {
-            let prevEntries = prev;
-            if (prev.length > 200) {
-              prevEntries = prev.slice(prev.length - 200, prev.length);
-            }
-            return [
-              ...prevEntries,
-              data,
-            ];
-          });
-        },
-        onError: (err) => {
-          console.error(err);
-        },
-      }
-    );
-  const { reset: resetLogs, error: logsError } =
-    trpc.server.consoleLogs.useSubscription(
-      { serverId, nodeId },
-      {
-        onData: (data) => {
-          setLogs((prev) => {
-            let prevEntries = prev;
-            if (prev.length > 1000) {
-              prevEntries = prev.slice(prev.length - 1000, prev.length);
-            }
-            return [
-              ...prevEntries,
-              ...data.split("\n").filter((el) => el !== ""),
-            ];
-          });
-        },
-        onError: (err) => {
-          console.error(err);
-        },
-      }
-    );
+  const { error: statsError } = trpc.server.status.useSubscription(
+    { serverId, nodeId },
+    {
+      onData: (data) => {
+        setStats((prev) => {
+          let prevEntries = prev;
+          if (prev.length > 200) {
+            prevEntries = prev.slice(prev.length - 200, prev.length);
+          }
+          return [...prevEntries, data];
+        });
+      },
+      onError: (err) => {
+        console.error(err);
+      },
+    },
+  );
 
   const tabs: Tab[] = useMemo(
     () => [
@@ -287,21 +285,21 @@ export function Server() {
         custom: true,
       },
     ],
-    [server, stats, statsError, logs, logsError]
+    [server, stats, statsError, logs, logsError],
   );
 
   const selectedTab = useMemo(
     () => tabs.find((data) => data.id === tab),
-    [tabs, tab]
+    [tabs, tab],
   );
 
   const navigate = useNavigate();
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
   if (serverTypesError) {
-    return <Error error={serverTypesError} />;
+    return <ErrorDisplay error={serverTypesError} />;
   }
 
   return (
@@ -351,12 +349,11 @@ export function Server() {
               {tabs
                 .filter((tab) => !tab.custom)
                 .map((data, index) => {
-                  if (data.custom) return;
                   return (
                     <ServerTab
                       selected={data.id === tab}
                       tab={data}
-                      key={index}
+                      key={data.id}
                       index={index}
                       nodeId={nodeId}
                       serverId={serverId}
@@ -391,7 +388,7 @@ export function Server() {
                     <ServerTab
                       selected={data.id === tab}
                       tab={data}
-                      key={index}
+                      key={data.id}
                       index={index + tabs.filter((tab) => !tab.custom).length}
                       nodeId={nodeId}
                       serverId={serverId}
@@ -410,7 +407,7 @@ export function Server() {
         />
       )}
       {!selectedTab && (
-        <Error
+        <ErrorDisplay
           error={{
             data: { httpStatus: 404, code: "NOT_FOUND" },
             message: "",

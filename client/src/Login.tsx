@@ -1,12 +1,12 @@
-import { Key, User, LogIn, UserPlus } from "react-feather";
-import { Input } from "./components/Input";
 import { useState } from "react";
-import { trpc } from "./trpc";
+import { Key, LogIn, User, UserPlus } from "react-feather";
 import { useNavigate } from "react-router-dom";
 import { BarLoader } from "react-spinners";
 import { Button } from "./components/Button";
+import { Input } from "./components/Input";
+import { trpc } from "./trpc";
 
-export function Login(): JSX.Element {
+export function Login() {
   const [username, setUsername] = useState(null as string | null);
   const [password, setPassword] = useState(null as string | null);
   const [registering, setRegistering] = useState(false);
@@ -64,7 +64,7 @@ export function Login(): JSX.Element {
                         onError: (error) => {
                           alert(error);
                         },
-                      }
+                      },
                     );
                   },
                   onSettled: () => {
@@ -73,7 +73,7 @@ export function Login(): JSX.Element {
                   onError: (error) => {
                     alert(error);
                   },
-                }
+                },
               );
             }}
           >
@@ -106,7 +106,7 @@ export function Login(): JSX.Element {
                   onError: (error) => {
                     alert(error);
                   },
-                }
+                },
               );
             }}
           >

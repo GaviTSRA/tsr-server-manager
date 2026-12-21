@@ -1,5 +1,6 @@
-import { MoonLoader } from "react-spinners";
-import { trpc } from "../trpc";
+import type { Permission } from "@tsm/server";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -10,16 +11,15 @@ import {
   Trash2,
   User,
 } from "react-feather";
-import { Container } from "../components/Container";
-import { useEffect, useState } from "react";
-import { Toggle } from "../components/Toggle";
-import { Dropdown } from "../components/Dropdown";
-import { useModal } from "../components/Modal";
-import { useServerQueryParams } from "../useServerQueryParams";
-import { Permission } from "@tsm/server";
-import { AnimatePresence, motion } from "motion/react";
+import { MoonLoader } from "react-spinners";
 import { Button } from "../components/Button";
-import { Error } from "../components/Error";
+import { Container } from "../components/Container";
+import { Dropdown } from "../components/Dropdown";
+import { ErrorDisplay } from "../components/ErrorDisplay";
+import { useModal } from "../components/Modal";
+import { Toggle } from "../components/Toggle";
+import { trpc } from "../trpc";
+import { useServerQueryParams } from "../useServerQueryParams";
 
 export function UserSettings({
   user,
@@ -61,7 +61,7 @@ export function UserSettings({
               refetch();
             },
             onError: () => deleteUserModal.error(),
-          }
+          },
         );
       },
     },
@@ -88,7 +88,7 @@ export function UserSettings({
       </div>
       <div>
         {writePermission.error && (
-          <Error error={writePermission.error} size="small" />
+          <ErrorDisplay error={writePermission.error} size="small" />
         )}
       </div>
       <AnimatePresence>
@@ -221,11 +221,11 @@ export function UsersTab() {
   }
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   if (permissionsError) {
-    return <Error error={permissionsError} />;
+    return <ErrorDisplay error={permissionsError} />;
   }
 
   if (!users || !allPermissions) {
@@ -253,14 +253,14 @@ export function UsersTab() {
           {!allUsers && !usersError && (
             <MoonLoader size={40} color={"#FFFFFF"} />
           )}
-          {usersError && <Error error={usersError} />}
+          {usersError && <ErrorDisplay error={usersError} />}
           {allUsers && (
             <div className="w-full flex flex-col">
               <Dropdown
                 values={allUsers
                   .filter(
                     (user) =>
-                      !users.map((user) => user.name).includes(user.name)
+                      !users.map((user) => user.name).includes(user.name),
                   )
                   .map((user) => user.name)}
                 placeholder="Select user to add..."
@@ -280,7 +280,7 @@ export function UsersTab() {
                       { serverId, newUserId: newUser, nodeId },
                       {
                         onSuccess: () => refetch(),
-                      }
+                      },
                     );
                   }}
                   icon={<Plus />}

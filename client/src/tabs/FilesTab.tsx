@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { trpc } from "../trpc";
-import { Container } from "../components/Container";
 import {
   Edit2,
-  Folder,
-  Trash2,
   File,
+  FilePlus,
+  Folder,
+  FolderPlus,
   MoreVertical,
   Save,
-  FilePlus,
-  FolderPlus,
+  Trash2,
 } from "react-feather";
 import { MoonLoader } from "react-spinners";
-import { Error } from "../components/Error";
-import { useModal } from "../components/Modal";
-import { Input } from "../components/Input";
-import { useServerQueryParams } from "../useServerQueryParams";
 import { Button } from "../components/Button";
+import { Container } from "../components/Container";
+import { ErrorDisplay } from "../components/ErrorDisplay";
+import { Input } from "../components/Input";
+import { useModal } from "../components/Modal";
+import { trpc } from "../trpc";
+import { useServerQueryParams } from "../useServerQueryParams";
 
 function formatFileSize(size: number): string {
   if (size < 1024) {
@@ -49,7 +49,7 @@ function FileRow({
     lastEdited: Date;
   };
   refetch: () => void;
-}): JSX.Element {
+}) {
   const { nodeId, serverId } = useServerQueryParams();
   const [moreOpen, setMoreOpen] = useState(false);
   const [renameInput, setRenameInput] = useState("");
@@ -80,7 +80,7 @@ function FileRow({
               renameModal.success();
               refetch();
             },
-          }
+          },
         );
       },
     },
@@ -102,7 +102,7 @@ function FileRow({
               deleteModal.success();
               refetch();
             },
-          }
+          },
         );
       },
     },
@@ -160,8 +160,8 @@ function FileRow({
                 setMoreOpen(false);
               }}
             ></div>
-            <div className="border-1 border-neutral-500 rounded">
-              {moreOptions.map((value, index) => (
+            <div className="border border-neutral-500 rounded">
+              {moreOptions.map((value) => (
                 <div
                   className={`relative w-full z-60 cursor-pointer bg-neutral-300 hover:bg-neutral-400 p-2 first:rounded-t last:rounded-b flex flex-row items-center gap-2`}
                   onClick={(e) => {
@@ -169,7 +169,7 @@ function FileRow({
                     setMoreOpen(false);
                     value.onClick();
                   }}
-                  key={index}
+                  key={value.label}
                 >
                   {value.icon}
                   <p>{value.label}</p>
@@ -201,7 +201,7 @@ export function FilesTab() {
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
-    }
+    },
   );
 
   const createFileModal = useModal([
@@ -221,7 +221,7 @@ export function FilesTab() {
           {
             path: path.endsWith("/")
               ? path + createFileInput
-              : path + "/" + createFileInput,
+              : `${path}/${createFileInput}`,
             serverId,
             nodeId,
           },
@@ -234,7 +234,7 @@ export function FilesTab() {
               setTimeout(() => createFileModal.close(), 2000);
               refetch();
             },
-          }
+          },
         );
       },
     },
@@ -256,7 +256,7 @@ export function FilesTab() {
           {
             path: path.endsWith("/")
               ? path + createFolderInput
-              : path + "/" + createFolderInput,
+              : `${path}/${createFolderInput}`,
             serverId,
             nodeId,
           },
@@ -269,7 +269,7 @@ export function FilesTab() {
               setTimeout(() => createFolderModal.close(), 2000);
               refetch();
             },
-          }
+          },
         );
       },
     },
@@ -311,7 +311,7 @@ export function FilesTab() {
   // };
 
   if (error) {
-    return <Error error={error} />;
+    return <ErrorDisplay error={error} />;
   }
 
   if (!files) {
@@ -348,7 +348,7 @@ export function FilesTab() {
             .map((part, index) => (
               <div
                 className="flex flex-row items-center"
-                key={index}
+                key={part}
                 onClick={() => {
                   setPath(
                     "/" +
@@ -357,7 +357,7 @@ export function FilesTab() {
                         .filter((part) => part !== "")
                         .slice(0, index + 1)
                         .join("/") +
-                      "/"
+                      "/",
                   );
                   refetch();
                 }}
@@ -406,7 +406,7 @@ export function FilesTab() {
         <Container className="flex flex-col">
           {files.files
             .sort((a, b) =>
-              a.type === "folder" ? -1 : b.type === "folder" ? 1 : 0
+              a.type === "folder" ? -1 : b.type === "folder" ? 1 : 0,
             )
             .map((file) => (
               <FileRow

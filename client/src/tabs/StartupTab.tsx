@@ -1,8 +1,8 @@
-import { trpc } from "../trpc";
 import { MoonLoader } from "react-spinners";
-import { Error } from "../components/Error";
-import { UpsertInput } from "../components/UpsertInput";
+import { ErrorDisplay } from "../components/ErrorDisplay";
 import { UpsertDropdown } from "../components/UpsertDropdown";
+import { UpsertInput } from "../components/UpsertInput";
+import { trpc } from "../trpc";
 import { useServerQueryParams } from "../useServerQueryParams";
 
 export function StartupTab({ serverType }: { serverType: string | undefined }) {
@@ -22,15 +22,15 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       retry: 1,
-    }
+    },
   );
   const writeStartup = trpc.server.startup.write.useMutation();
 
   if (serverTypesError) {
-    return <Error error={serverTypesError} />;
+    return <ErrorDisplay error={serverTypesError} />;
   }
   if (optionsError) {
-    return <Error error={optionsError} />;
+    return <ErrorDisplay error={optionsError} />;
   }
 
   if (!serverTypes || !options || !serverType) {
@@ -43,7 +43,7 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
   const type = serverTypes
     .find((entry) => entry.nodeId === nodeId)
     ?.serverTypes.find((type) => type.id === serverType);
-  if (!type || !type.options) return;
+  if (!type?.options) return;
 
   function setOption(id: string, value: string) {
     if (!options) return;
@@ -53,7 +53,7 @@ export function StartupTab({ serverType }: { serverType: string | undefined }) {
       { serverId: serverId, options: newOptions, nodeId },
       {
         onSuccess: () => refetchOptions(),
-      }
+      },
     );
   }
 

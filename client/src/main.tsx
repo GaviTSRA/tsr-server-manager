@@ -1,24 +1,24 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import MainPage from "./MainPage";
-import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { Server } from "./Server";
-import type { AppRouter } from "@tsm/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   httpBatchLink,
   httpLink,
   isNonJsonSerializable,
   splitLink,
+  unstable_httpSubscriptionLink,
 } from "@trpc/react-query";
-import { inferRouterOutputs } from "@trpc/server";
-import { unstable_httpSubscriptionLink } from "@trpc/react-query";
-import { Login } from "./Login";
-import ServerList from "./components/ServerList";
-import NodeList from "./components/NodeList";
-import ErrorPage from "./components/ErrorPage";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@tsm/server";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import SuperJSON from "superjson";
+import ErrorPage from "./components/ErrorPage";
+import NodeList from "./components/NodeList";
+import ServerList from "./components/ServerList";
+import { Login } from "./Login";
+import MainPage from "./MainPage";
+import { Server as ServerPage } from "./Server";
 import { trpc } from "./trpc";
 
 // FIXME
@@ -42,7 +42,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/server/:nodeId/:serverId/:tab",
-    element: <Server />,
+    element: <ServerPage />,
   },
   {
     path: "/login",
@@ -107,5 +107,5 @@ root.render(
         <RouterProvider router={router} />
       </QueryClientProvider>
     </trpc.Provider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );
