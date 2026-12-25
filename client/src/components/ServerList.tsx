@@ -1,5 +1,3 @@
-import type { inferProcedureOutput } from "@trpc/server";
-import type { AppRouter, ServerType } from "@tsm/server";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -17,6 +15,7 @@ import { trpc } from "../trpc";
 import { range } from "../util";
 import { Container } from "./Container";
 import { useModal } from "./Modal";
+import type { Server, ServerType } from "@tsm/server";
 
 function ServerTypeDisplay({
   type,
@@ -41,7 +40,7 @@ function Server({
   node,
   serverTypes,
 }: {
-  server: inferProcedureOutput<AppRouter["servers"]>[number]["servers"][number];
+  server: Server;
   node: { nodeName: string; nodeId: string };
   serverTypes: ServerType[] | undefined;
 }) {

@@ -1,49 +1,46 @@
-import { Rss, Shield, X } from "react-feather";
+import { Rss, Shield } from "react-feather";
 import { MoonLoader } from "react-spinners";
 import { Container } from "../../components/Container";
-import { ErrorDisplay } from "../../components/ErrorDisplay";
 import type { Server } from "../../main";
-import { trpc } from "../../trpc";
-import { useServerQueryParams } from "../../useServerQueryParams";
 
-function MinecraftPlayer({ name }: { name: string }) {
-  return (
-    <div className="flex flex-row items-center gap-2">
-      <img src={`https://mc-heads.net/avatar/${name}`} className="h-8" />
-      <p>{name}</p>
-    </div>
-  );
-}
+// function MinecraftPlayer({ name }: { name: string }) {
+//   return (
+//     <div className="flex flex-row items-center gap-2">
+//       <img src={`https://mc-heads.net/avatar/${name}`} className="h-8" />
+//       <p>{name}</p>
+//     </div>
+//   );
+// }
 
 export function MinecraftPlayersTab({
   server,
 }: {
   server: Server | undefined;
 }) {
-  const { serverId, nodeId } = useServerQueryParams();
+  // const { serverId, nodeId } = useServerQueryParams();
 
-  const {
-    data: players,
-    error: playersError,
-    isFetching: playersFetching,
-  } = trpc.server.custom.mcForge.getPlayers.useQuery(
-    {
-      serverId,
-      nodeId,
-    },
-    { retry: false },
-  );
-  const {
-    data: ops,
-    error: opsError,
-    isFetching: opsFetching,
-  } = trpc.server.custom.mcForge.getOps.useQuery(
-    {
-      serverId,
-      nodeId,
-    },
-    { retry: false },
-  );
+  // const {
+  //   data: players,
+  //   error: playersError,
+  //   isFetching: playersFetching,
+  // } = trpc.server.custom.mcForge.getPlayers.useQuery(
+  //   {
+  //     serverId,
+  //     nodeId,
+  //   },
+  //   { retry: false },
+  // );
+  // const {
+  //   data: ops,
+  //   error: opsError,
+  //   isFetching: opsFetching,
+  // } = trpc.server.custom.mcForge.getOps.useQuery(
+  //   {
+  //     serverId,
+  //     nodeId,
+  //   },
+  //   { retry: false },
+  // );
 
   if (!server) {
     return (
@@ -65,7 +62,7 @@ export function MinecraftPlayersTab({
         }
       >
         <div className="flex flex-row gap-6 h-full flex-wrap">
-          {players?.map((player: string) => (
+          {/* {players?.map((player: string) => (
             <MinecraftPlayer name={player} key={player} />
           ))}
           {playersError && <ErrorDisplay error={playersError} />}
@@ -81,7 +78,7 @@ export function MinecraftPlayersTab({
                 <X />
                 <p className="text-secondary-text">No players online</p>
               </div>
-            )}
+            )} */}
         </div>
       </Container>
       <Container
@@ -94,7 +91,7 @@ export function MinecraftPlayersTab({
         }
       >
         <div className="flex flex-row gap-6 h-full flex-wrap">
-          {ops?.map((player: string) => (
+          {/* {ops?.map((player: string) => (
             <MinecraftPlayer name={player} key={player} />
           ))}
           {opsError && <ErrorDisplay error={opsError} />}
@@ -108,7 +105,7 @@ export function MinecraftPlayersTab({
               <X />
               <p className="text-secondary-text">No OPs</p>
             </div>
-          )}
+          )} */}
         </div>
       </Container>
     </div>

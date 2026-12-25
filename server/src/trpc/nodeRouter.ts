@@ -21,8 +21,8 @@ export const nodeRouter = router({
     .meta({
       openapi: { method: "POST", path: "/nodes/shutdown", protect: true },
     })
-    .mutation(async ({ ctx }) => {
-      await ctx.node.trpc.shutdown.mutate();
+    .mutation(async (_) => {
+      //await ctx.node.trpc.shutdown.mutate();
     }),
   list: authedProcedure
     .meta({ openapi: { method: "GET", path: "/nodes/list", protect: true } })

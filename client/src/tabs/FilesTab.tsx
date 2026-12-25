@@ -1,210 +1,210 @@
 import { useState } from "react";
-import {
-  Edit2,
-  File,
-  FilePlus,
-  Folder,
-  FolderPlus,
-  MoreVertical,
-  Save,
-  Trash2,
-} from "react-feather";
-import { MoonLoader } from "react-spinners";
-import { Button } from "../components/Button";
+// import {
+  // Edit2,
+  // File,
+  // FilePlus,
+  // Folder,
+  // FolderPlus,
+  // MoreVertical,
+  // Save,
+  // Trash2,
+// } from "react-feather";
+// import { MoonLoader } from "react-spinners";
+// import { Button } from "../components/Button";
 import { Container } from "../components/Container";
-import { ErrorDisplay } from "../components/ErrorDisplay";
-import { Input } from "../components/Input";
-import { useModal } from "../components/Modal";
-import { trpc } from "../trpc";
-import { useServerQueryParams } from "../useServerQueryParams";
+// import { ErrorDisplay } from "../components/ErrorDisplay";
+// import { Input } from "../components/Input";
+// import { useModal } from "../components/Modal";
+// import { trpc } from "../trpc";
+// import { useServerQueryParams } from "../useServerQueryParams";
 
-function formatFileSize(size: number): string {
-  if (size < 1024) {
-    return `${size} Bytes`;
-  }
-  if (size < 1024 * 1000) {
-    return `${(size / 1024).toFixed(2)} KB`;
-  }
-  if (size < 1024 * 1024 * 1000) {
-    return `${(size / 1024 / 1024).toFixed(2)} MB`;
-  }
-  if (size < 1024 * 1024 * 1024 * 1000) {
-    return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
-  }
-  return "Too large";
-}
+// function formatFileSize(size: number): string {
+//   if (size < 1024) {
+//     return `${size} Bytes`;
+//   }
+//   if (size < 1024 * 1000) {
+//     return `${(size / 1024).toFixed(2)} KB`;
+//   }
+//   if (size < 1024 * 1024 * 1000) {
+//     return `${(size / 1024 / 1024).toFixed(2)} MB`;
+//   }
+//   if (size < 1024 * 1024 * 1024 * 1000) {
+//     return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
+//   }
+//   return "Too large";
+// }
 
-function FileRow({
-  file,
-  path,
-  setPath,
-  refetch,
-}: {
-  path: string;
-  setPath: (newPath: string) => void;
-  file: {
-    name: string;
-    type: "file" | "folder";
-    size: number;
-    lastEdited: Date;
-  };
-  refetch: () => void;
-}) {
-  const { nodeId, serverId } = useServerQueryParams();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [renameInput, setRenameInput] = useState("");
+// function FileRow({
+//   file,
+//   path,
+//   setPath,
+//   refetch,
+// }: {
+//   path: string;
+//   setPath: (newPath: string) => void;
+//   file: {
+//     name: string;
+//     type: "file" | "folder";
+//     size: number;
+//     lastEdited: Date;
+//   };
+//   refetch: () => void;
+// }) {
+//   // const { nodeId, serverId } = useServerQueryParams();
+//   const [moreOpen, setMoreOpen] = useState(false);
+//   const [renameInput, setRenameInput] = useState("");
 
-  const renameFile = trpc.server.files.rename.useMutation();
-  const deleteFile = trpc.server.files.delete.useMutation();
+//   const renameFile = trpc.server.files.rename.useMutation();
+//   const deleteFile = trpc.server.files.delete.useMutation();
 
-  const renameModal = useModal([
-    {
-      title: "Rename file",
-      description: `Rename file '${file.name}'`,
-      body: (
-        <Input
-          onValueChange={(value) => setRenameInput(value)}
-          className="rounded-sm"
-        />
-      ),
-      onConfirm: () => {
-        if (!renameInput) return;
-        renameModal.fetching();
-        renameFile.mutate(
-          { path: path + file.name, name: renameInput, serverId, nodeId },
-          {
-            onError: () => {
-              renameModal.error();
-            },
-            onSuccess: () => {
-              renameModal.success();
-              refetch();
-            },
-          },
-        );
-      },
-    },
-  ]);
+//   /*const renameModal = useModal([
+//     {
+//       title: "Rename file",
+//       description: `Rename file '${file.name}'`,
+//       body: (
+//         <Input
+//           onValueChange={(value) => setRenameInput(value)}
+//           className="rounded-sm"
+//         />
+//       ),
+//       onConfirm: () => {
+//         if (!renameInput) return;
+//         renameModal.fetching();
+//         renameFile.mutate(
+//           { path: path + file.name, name: renameInput, serverId, nodeId },
+//           {
+//             onError: () => {
+//               renameModal.error();
+//             },
+//             onSuccess: () => {
+//               renameModal.success();
+//               refetch();
+//             },
+//           },
+//         );
+//       },
+//     },
+//   ]);
 
-  const deleteModal = useModal([
-    {
-      title: "Delete file",
-      description: `Delete file '${file.name}'`,
-      onConfirm: () => {
-        deleteModal.fetching();
-        deleteFile.mutate(
-          { path: path + file.name, serverId, nodeId },
-          {
-            onError: () => {
-              deleteModal.error();
-            },
-            onSuccess: () => {
-              deleteModal.success();
-              refetch();
-            },
-          },
-        );
-      },
-    },
-  ]);
+//   const deleteModal = useModal([
+//     {
+//       title: "Delete file",
+//       description: `Delete file '${file.name}'`,
+//       onConfirm: () => {
+//         deleteModal.fetching();
+//         deleteFile.mutate(
+//           { path: path + file.name, serverId, nodeId },
+//           {
+//             onError: () => {
+//               deleteModal.error();
+//             },
+//             onSuccess: () => {
+//               deleteModal.success();
+//               refetch();
+//             },
+//           },
+//         );
+//       },
+//     },
+//   ]);
 
-  const moreOptions = [
-    {
-      label: "Rename",
-      icon: <Edit2 />,
-      onClick: renameModal.open,
-    },
-    {
-      label: "Delete",
-      icon: <Trash2 />,
-      onClick: deleteModal.open,
-    },
-  ];
+//   const moreOptions = [
+//     {
+//       label: "Rename",
+//       icon: <Edit2 />,
+//       onClick: renameModal.open,
+//     },
+//     {
+//       label: "Delete",
+//       icon: <Trash2 />,
+//       onClick: deleteModal.open,
+//     },
+//   ];*/
 
-  return (
-    <div
-      className="flex flex-row gap-2 hover:bg-neutral-150 p-2 rounded-sm cursor-pointer"
-      onClick={() => {
-        setPath(path + file.name + (file.type === "folder" ? "/" : ""));
-      }}
-    >
-      {renameModal.Modal}
-      {deleteModal.Modal}
-      {file.type === "folder" && <Folder />}
-      {file.type === "file" && <File />}
-      <p>{file.name}</p>
-      <div className="ml-auto flex relative flex-row items-center gap-2">
-        {file.type === "file" && <p>{formatFileSize(file.size)}</p>}
-        <p>
-          {new Date(file.lastEdited).toLocaleDateString("de-DE", {
-            year: "numeric",
-            month: "2-digit",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          })}
-        </p>
-        <MoreVertical
-          onClick={(e) => {
-            e.stopPropagation();
-            setMoreOpen(true);
-          }}
-        />
-        {moreOpen && (
-          <div className="absolute w-full shadow-lg">
-            <div
-              className="fixed top-0 left-0 w-full h-full z-50"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMoreOpen(false);
-              }}
-            ></div>
-            <div className="border border-neutral-500 rounded">
-              {moreOptions.map((value) => (
-                <div
-                  className={`relative w-full z-60 cursor-pointer bg-neutral-300 hover:bg-neutral-400 p-2 first:rounded-t last:rounded-b flex flex-row items-center gap-2`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMoreOpen(false);
-                    value.onClick();
-                  }}
-                  key={value.label}
-                >
-                  {value.icon}
-                  <p>{value.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+//   return (
+//     <div
+//       className="flex flex-row gap-2 hover:bg-neutral-150 p-2 rounded-sm cursor-pointer"
+//       onClick={() => {
+//         setPath(path + file.name + (file.type === "folder" ? "/" : ""));
+//       }}
+//     >
+//       {/* {renameModal.Modal}
+//       {deleteModal.Modal} */}
+//       {file.type === "folder" && <Folder />}
+//       {file.type === "file" && <File />}
+//       <p>{file.name}</p>
+//       <div className="ml-auto flex relative flex-row items-center gap-2">
+//         {file.type === "file" && <p>{formatFileSize(file.size)}</p>}
+//         <p>
+//           {new Date(file.lastEdited).toLocaleDateString("de-DE", {
+//             year: "numeric",
+//             month: "2-digit",
+//             day: "numeric",
+//             hour: "2-digit",
+//             minute: "2-digit",
+//             hour12: false,
+//           })}
+//         </p>
+//         <MoreVertical
+//           onClick={(e) => {
+//             e.stopPropagation();
+//             setMoreOpen(true);
+//           }}
+//         />
+//         {moreOpen && (
+//           <div className="absolute w-full shadow-lg">
+//             <div
+//               className="fixed top-0 left-0 w-full h-full z-50"
+//               onClick={(e) => {
+//                 e.stopPropagation();
+//                 setMoreOpen(false);
+//               }}
+//             ></div>
+//             <div className="border border-neutral-500 rounded">
+//               {/* {moreOptions.map((value) => (
+//                 <div
+//                   className={`relative w-full z-60 cursor-pointer bg-neutral-300 hover:bg-neutral-400 p-2 first:rounded-t last:rounded-b flex flex-row items-center gap-2`}
+//                   onClick={(e) => {
+//                     e.stopPropagation();
+//                     setMoreOpen(false);
+//                     value.onClick();
+//                   }}
+//                   key={value.label}
+//                 >
+//                   {value.icon}
+//                   <p>{value.label}</p>
+//                 </div>
+//               ))} */}
+//             </div>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
 
 export function FilesTab() {
-  const { nodeId, serverId } = useServerQueryParams();
+  // const { nodeId, serverId } = useServerQueryParams();
   const [path, setPath] = useState("/");
-  const [content, setContent] = useState(undefined as string | undefined);
+  // const [content, setContent] = useState(undefined as string | undefined);
   // const [file, setFile] = useState<File | null>(null);
-  const [createFileInput, setCreateFileInput] = useState("");
-  const [createFolderInput, setCreateFolderInput] = useState("");
+  // const [createFileInput, setCreateFileInput] = useState("");
+  // const [createFolderInput, setCreateFolderInput] = useState("");
 
-  const {
-    data: files,
-    refetch,
-    error,
-  } = trpc.server.files.list.useQuery(
-    { path, serverId, nodeId },
-    {
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-      retry: 1,
-    },
-  );
+  // const {
+  //   data: files,
+  //   refetch,
+  //   error,
+  // } = trpc.server.files.list.useQuery(
+  //   { path, serverId, nodeId },
+  //   {
+  //     refetchOnWindowFocus: false,
+  //     refetchOnReconnect: false,
+  //     retry: 1,
+  //   },
+  // );
 
-  const createFileModal = useModal([
+  /*const createFileModal = useModal([
     {
       title: "Create file",
       description: "Enter the name of the new file",
@@ -277,7 +277,7 @@ export function FilesTab() {
 
   const editFile = trpc.server.files.edit.useMutation();
   const createFile = trpc.server.files.create.useMutation();
-  const createFolder = trpc.server.files.createFolder.useMutation();
+  const createFolder = trpc.server.files.createFolder.useMutation();*/
   // const uploadFile = trpc.server.files.upload.useMutation();
 
   // const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -310,28 +310,28 @@ export function FilesTab() {
   //   );
   // };
 
-  if (error) {
-    return <ErrorDisplay error={error} />;
-  }
+  // if (error) {
+  //   return <ErrorDisplay error={error} />;
+  // }
 
-  if (!files) {
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        <MoonLoader size={100} color={"#FFFFFF"} />
-      </div>
-    );
-  }
+  // if (!files) {
+  //   return (
+  //     <div className="w-full h-full flex items-center justify-center">
+  //       <MoonLoader size={100} color={"#FFFFFF"} />
+  //     </div>
+  //   );
+  // }
 
-  if (files.type === "file" && content === undefined) setContent(files.content);
-  if (files.type === "folder" && content) setContent(undefined);
+  // if (files.type === "file" && content === undefined) setContent(files.content);
+  // if (files.type === "folder" && content) setContent(undefined);
 
   return (
     <div className="h-full flex flex-col">
-      {createFileModal.Modal}
-      {createFolderModal.Modal}
+      {/* {createFileModal.Modal}
+      {createFolderModal.Modal} */}
       <Container className="flex flex-row p-2 mb-2">
         <div className="flex flex-row items-center">
-          <p
+          {/* <p
             className="py-1 rounded-sm cursor-pointer text-secondary-text hover:bg-neutral-150"
             onClick={() => {
               setPath("/");
@@ -339,7 +339,7 @@ export function FilesTab() {
             }}
           >
             container/
-          </p>
+          </p> */}
         </div>
         <div className="flex flex-row w-full">
           {path
@@ -359,18 +359,18 @@ export function FilesTab() {
                         .join("/") +
                       "/",
                   );
-                  refetch();
+                  // refetch();
                 }}
               >
                 <p className="py-1 rounded-sm cursor-pointer hover:bg-neutral-150">
                   {part}
                 </p>
-                {(files.type === "folder" ||
+                {/* {(files.type === "folder" ||
                   path.split("/").filter((part) => part !== "").length !==
-                    index + 1) && <p>/</p>}
+                    index + 1) && <p>/</p>} */}
               </div>
             ))}
-          {files.type === "file" && (
+          {/* {files.type === "file" && (
             <Button
               className="ml-auto"
               onClick={() => {
@@ -397,12 +397,12 @@ export function FilesTab() {
               {/* <form onSubmit={handleSubmit}>
                 <input type="file" onChange={handleFileChange} />
                 <button type="submit">Upload File</button>
-              </form> */}
+              </form> * / }
             </div>
-          )}
+          )} */}
         </div>
       </Container>
-      {files.type === "folder" && files.files && (
+      {/* {files.type === "folder" && files.files && (
         <Container className="flex flex-col">
           {files.files
             .sort((a, b) =>
@@ -427,7 +427,7 @@ export function FilesTab() {
             onChange={(event) => setContent(event.target.value)}
           />
         </Container>
-      )}
+      )} */}
     </div>
   );
 }

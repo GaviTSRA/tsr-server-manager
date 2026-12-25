@@ -7,7 +7,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import compression from "compression";
 import cors from "cors";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { EventSource } from "eventsource";
+// import { EventSource } from "eventsource";
 import express from "express";
 // import {
 //   createOpenApiExpressMiddleware,
@@ -17,13 +17,14 @@ import { type ConnectedNode, registerNode } from "./nodes";
 import * as schema from "./schema";
 import { appRouter } from "./trpc/router";
 import { createContext } from "./trpc/trpc";
+import { ServersResponse_Server, ServerTypesResponse_Manifest } from "./generated/node";
 
 if (typeof global !== "undefined") {
-  // @ts-expect-error EventSource polyfill
-  global.EventSource = EventSource;
+  //global.EventSource = EventSource;
 }
 
-export type { Permission, ServerType } from "@tsm/node";
+export type Server = ServersResponse_Server;
+export type ServerType = ServerTypesResponse_Manifest;
 export type { ServerInfoResponse, StatsResponse } from "./generated/server";
 export type { RestartPolicy } from "./generated/server_limits";
 export type { AppRouter } from "./trpc/router";

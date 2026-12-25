@@ -1,15 +1,7 @@
 import {
-  createTRPCClient,
-  httpBatchLink,
-  httpLink,
-  isNonJsonSerializable,
-  splitLink,
-  type TRPCClient,
   TRPCClientError,
-  unstable_httpSubscriptionLink,
 } from "@trpc/client";
 import { TRPCError } from "@trpc/server";
-import type { NodeRouter } from "@tsm/node";
 import { eq } from "drizzle-orm";
 import {
   type CallOptions,
@@ -20,7 +12,6 @@ import {
   createClientFactory,
   Metadata,
 } from "nice-grpc";
-import SuperJSON from "superjson";
 import { db, nodes } from ".";
 import { AuthDefinition } from "./generated/auth";
 import { NodeDefinition } from "./generated/node";
@@ -41,11 +32,11 @@ export type ConnectedNode = {
   token: string | undefined;
   grpc_token: string | undefined;
   usersSynced: boolean;
-  trpc: TRPCClient<NodeRouter>;
+  //trpc: TRPCClient<NodeRouter>;
   grpc: ReturnTypeOf<typeof getGrpcClient>;
 };
 
-function getNodeClient(id: string, url: string) {
+/*function getNodeClient(id: string, url: string) {
   return createTRPCClient<NodeRouter>({
     links: [
       splitLink({
@@ -86,7 +77,7 @@ function getNodeClient(id: string, url: string) {
       }),
     ],
   });
-}
+}*/
 
 function createAuthMiddleware(getToken: () => string | undefined) {
   return async function* authMiddleware<Request, Response>(
@@ -102,7 +93,8 @@ function createAuthMiddleware(getToken: () => string | undefined) {
   };
 }
 
-function getGrpcClient(url: string, getToken: () => string | undefined) {
+// TODO
+function getGrpcClient(_url: string, getToken: () => string | undefined) {
   const channel = createChannel("host.docker.internal:8772");
   const authMiddleware = createAuthMiddleware(getToken);
 
@@ -161,7 +153,7 @@ export async function registerNode(node: NodeType) {
     token: undefined,
     grpc_token: undefined,
     usersSynced: false,
-    trpc: getNodeClient(node.id, node.url),
+    //trpc: getNodeClient(node.id, node.url),
     grpc: getGrpcClient(node.url, () => nodes[node.id].grpc_token),
   };
 
@@ -268,7 +260,7 @@ export async function handleNodeError(
       token: error instanceof TRPCClientError ? undefined : node.token,
       grpc_token: error instanceof ClientError ? undefined : node.grpc_token,
       usersSynced: false,
-      trpc: getNodeClient(node.id, data?.url ?? ""),
+      //trpc: getNodeClient(node.id, data?.url ?? ""),
       grpc: getGrpcClient(data?.url ?? "", () => nodes[node.id].grpc_token),
     };
   } else if (

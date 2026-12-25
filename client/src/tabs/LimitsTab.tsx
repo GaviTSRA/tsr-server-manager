@@ -54,7 +54,7 @@ export function LimitsTab() {
         <UpsertInput
           label="CPU Limit"
           description="Maximum amount of CPU the server may use"
-          value={cpuLimit}
+          value={cpuLimit.toString()}
           type="text"
           mutate={(value) =>
             writeLimits.mutate({
@@ -70,7 +70,7 @@ export function LimitsTab() {
         <UpsertInput
           label="RAM Limit"
           description="Maximum amount of RAM the server may use"
-          value={ramLimit}
+          value={ramLimit.toString()}
           type="number"
           mutate={(value) =>
             writeLimits.mutate({
@@ -125,7 +125,7 @@ export function LimitsTab() {
         <UpsertInput
           label="Restart Retry Count"
           description="How often to try restarting when using the on-failure restart policy"
-          value={restartRetryCount}
+          value={restartRetryCount.toString()}
           type="number"
           mutate={(value) =>
             writeLimits.mutate({

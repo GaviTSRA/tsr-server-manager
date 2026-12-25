@@ -4,21 +4,15 @@ import { hasPermission, log, router, serverProcedure } from "./trpc.js";
 import { z } from "zod";
 import { serverFilesRouter } from "./server/filesRouter.js";
 import { startupRouter } from "./server/startupRouter.js";
-import { networkRouter } from "./server/networkRouter.js";
-import { limitsRouter } from "./server/limitsRouter.js";
 import { powerRouter } from "./server/powerRouter.js";
 import { usersRouter } from "./server/usersRouter.js";
-import { logsRouter } from "./server/logsRouter.js";
 import { customRouter } from "./server/custom.js";
 
 export const serverRouter = router({
   power: powerRouter,
   files: serverFilesRouter,
-  network: networkRouter,
   startup: startupRouter,
-  limits: limitsRouter,
   users: usersRouter,
-  logs: logsRouter,
   custom: customRouter,
   server: serverProcedure
     .meta({
@@ -82,12 +76,12 @@ export const serverRouter = router({
           message: "Server not installed",
         });
       }
-      const hasLimitPermission = await hasPermission(
+      const hasLimitPermission = true /* await hasPermission(
         ctx,
         input.userId,
         ctx.server,
         "limits.read"
-      );
+      );*/
       const data = await ctx.db.query.ServerStat.findMany({
         where: (serverStat, { eq }) => eq(serverStat.serverId, ctx.server.id),
         orderBy: (serverStat, { desc }) => desc(serverStat.date),

@@ -2,7 +2,6 @@ import { TRPCError } from "@trpc/server";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { nodes } from "..";
 import { User } from "../schema";
 import { authedProcedure, publicProcedure, router } from "./trpc";
 
@@ -34,17 +33,13 @@ export const userRouter = router({
         });
       }
       const hashedPassword = await bcrypt.hash(input.password, 10);
-      const [newUser] = await ctx.db
+      await ctx.db
         .insert(User)
         .values({
           name: input.name,
           password: hashedPassword,
         })
         .returning();
-
-      for (const node of Object.values(nodes)) {
-        node.trpc.syncUsers.mutate([newUser]);
-      }
     }),
   login: publicProcedure
     .meta({ openapi: { method: "POST", path: "/users/login", protect: false } })

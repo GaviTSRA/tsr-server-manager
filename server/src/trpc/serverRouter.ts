@@ -1,5 +1,3 @@
-import type { inferProcedureInput, inferProcedureOutput } from "@trpc/server";
-import type { NodeRouter } from "@tsm/node";
 import { z } from "zod";
 import type { ServerInfoResponse } from "../generated/server";
 import { handleNodeError } from "../nodes";
@@ -78,20 +76,20 @@ export const serverRouter = router({
         protect: true,
       },
     })
-    .input(
+    /*.input(
       z.custom<
         Omit<inferProcedureInput<NodeRouter["server"]["run"]>, "userId">
       >(),
     )
-    .output(z.custom<inferProcedureOutput<NodeRouter["server"]["run"]>>())
-    .mutation(async ({ ctx, input }) => {
-      try {
+    .output(z.custom<inferProcedureOutput<NodeRouter["server"]["run"]>>())*/
+    .mutation(async (_) => {
+      /*try {
         return await ctx.node.trpc.server.run.mutate({
           ...input,
           userId: ctx.user.id,
         });
       } catch (err) {
         throw await handleNodeError(ctx.node, err);
-      }
+      }*/
     }),
 });

@@ -1,11 +1,11 @@
-import type { Permission } from "@tsm/server";
+import type {  } from "@tsm/server";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { /*useEffect,*/ useState } from "react";
 import {
   Check,
   ChevronDown,
   ChevronUp,
-  Plus,
+  // Plus,
   Save,
   Shield,
   Trash2,
@@ -14,19 +14,19 @@ import {
 import { MoonLoader } from "react-spinners";
 import { Button } from "../components/Button";
 import { Container } from "../components/Container";
-import { Dropdown } from "../components/Dropdown";
+// import { Dropdown } from "../components/Dropdown";
 import { ErrorDisplay } from "../components/ErrorDisplay";
-import { useModal } from "../components/Modal";
-import { Toggle } from "../components/Toggle";
+// import { useModal } from "../components/Modal";
+// import { Toggle } from "../components/Toggle";
 import { trpc } from "../trpc";
-import { useServerQueryParams } from "../useServerQueryParams";
+// import { useServerQueryParams } from "../useServerQueryParams";
 
 export function UserSettings({
   user,
-  ownPermissions,
-  refetch,
-  isOwner,
-  allPermissions,
+  // ownPermissions,
+  // refetch,
+  // isOwner,
+  // allPermissions,
 }: {
   user: {
     id: string;
@@ -37,17 +37,17 @@ export function UserSettings({
   ownPermissions: string[];
   isOwner: boolean;
   refetch: () => void;
-  allPermissions: Permission[];
+  allPermissions: any /*Permission[];*/
 }) {
-  const { nodeId, serverId } = useServerQueryParams();
+  // const { nodeId, serverId } = useServerQueryParams();
   const [expanded, setExpanded] = useState(false);
-  const [addPermissions, setAddPermissions] = useState([] as string[]);
-  const [removePermissions, setRemovePermissions] = useState([] as string[]);
+  // const [addPermissions, setAddPermissions] = useState([] as string[]);
+  // const [removePermissions, setRemovePermissions] = useState([] as string[]);
 
   const writePermission = trpc.server.users.writePermissions.useMutation();
   const deleteUser = trpc.server.users.deleteUser.useMutation();
 
-  const deleteUserModal = useModal([
+  /*const deleteUserModal = useModal([
     {
       title: "Remove user?",
       description: `Confirm removal of user '${user.name}'`,
@@ -65,11 +65,11 @@ export function UserSettings({
         );
       },
     },
-  ]);
+  ]);*/
 
   return (
     <Container className="flex flex-col p-2 rounded-sm h-fit">
-      {deleteUserModal.Modal}
+      {/* {deleteUserModal.Modal} */}
       <div
         className="flex flex-row text-2xl items-center gap-2"
         onClick={() => setExpanded(!expanded)}
@@ -100,7 +100,7 @@ export function UserSettings({
             exit={{ height: 0 }}
             transition={{ duration: 0.2 }}
           >
-            {allPermissions.map((permission) => (
+            {/* {allPermissions.map((permission) => (
               <div
                 className="flex flex-row items-center gap-2"
                 key={permission.id}
@@ -144,13 +144,13 @@ export function UserSettings({
                   </p>
                 </div>
               </div>
-            ))}
+            ))} */}
             {!user.owner && (
               <div className="flex flex-row items-center mt-2">
                 <Button
                   variant="danger"
                   onClick={() => {
-                    deleteUserModal.open();
+                    // deleteUserModal.open();
                   }}
                   icon={<Trash2 />}
                   query={deleteUser}
@@ -160,13 +160,13 @@ export function UserSettings({
                 <Button
                   className="ml-auto"
                   onClick={() => {
-                    writePermission.mutate({
-                      editUserId: user.id,
-                      nodeId,
-                      serverId,
-                      addPermissions,
-                      removePermissions,
-                    });
+                    // writePermission.mutate({
+                    //   editUserId: user.id,
+                    //   nodeId,
+                    //   serverId,
+                    //   addPermissions,
+                    //   removePermissions,
+                    // });
                   }}
                   variant="confirm"
                   icon={<Save />}
@@ -184,61 +184,61 @@ export function UserSettings({
 }
 
 export function UsersTab() {
-  const { nodeId, serverId } = useServerQueryParams();
-  const {
-    data: users,
-    error,
-    refetch: refetchUsers,
-  } = trpc.server.users.read.useQuery({ serverId, nodeId });
+  // const { nodeId, serverId } = useServerQueryParams();
+  // const {
+  //   data: users,
+  //   error,
+  //   refetch: refetchUsers,
+  // } = trpc.server.users.read.useQuery({ serverId, nodeId });
   const {
     data: allUsers,
     error: usersError,
-    refetch: refetchAllUsers,
+    // refetch: refetchAllUsers,
   } = trpc.user.list.useQuery();
-  const { data: allPermissions, error: permissionsError } =
-    trpc.server.users.permissions.useQuery({
-      serverId,
-      nodeId,
-    });
+  // const { data: allPermissions, error: permissionsError } =
+  //   trpc.server.users.permissions.useQuery({
+  //     serverId,
+  //     nodeId,
+  //   });
 
-  const [ownPermissions, setOwnPermissions] = useState([] as string[]);
-  const [isOwner, setIsOwner] = useState(false);
-  const [newUser, setNewUser] = useState(null as string | null);
+  // const [ownPermissions, setOwnPermissions] = useState([] as string[]);
+  // const [isOwner, setIsOwner] = useState(false);
+  // const [newUser, setNewUser] = useState(null as string | null);
 
-  const addUser = trpc.server.users.addUser.useMutation();
+  // const addUser = trpc.server.users.addUser.useMutation();
 
-  useEffect(() => {
-    if (!users) return;
-    const self = users.find((user) => user.self);
-    if (!self) return;
-    setIsOwner(self.owner);
-    setOwnPermissions(self.permissions);
-  }, [users]);
+  // useEffect(() => {
+  //   if (!users) return;
+  //   const self = users.find((user) => user.self);
+  //   if (!self) return;
+  //   setIsOwner(self.owner);
+  //   setOwnPermissions(self.permissions);
+  // }, [users]);
 
-  function refetch() {
-    refetchUsers();
-    refetchAllUsers();
-  }
+  // function refetch() {
+  //   refetchUsers();
+  //   refetchAllUsers();
+  // }
 
-  if (error) {
-    return <ErrorDisplay error={error} />;
-  }
+  // if (error) {
+  //   return <ErrorDisplay error={error} />;
+  // }
 
-  if (permissionsError) {
-    return <ErrorDisplay error={permissionsError} />;
-  }
+  // if (permissionsError) {
+  //   return <ErrorDisplay error={permissionsError} />;
+  // }
 
-  if (!users || !allPermissions) {
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        <MoonLoader size={100} color={"#FFFFFF"} />
-      </div>
-    );
-  }
+  // if (!users || !allPermissions) {
+  //   return (
+  //     <div className="w-full h-full flex items-center justify-center">
+  //       <MoonLoader size={100} color={"#FFFFFF"} />
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
-      {users.map((user) => (
+      {/* {users.map((user) => (
         <UserSettings
           user={user}
           ownPermissions={ownPermissions}
@@ -247,7 +247,7 @@ export function UsersTab() {
           refetch={refetch}
           allPermissions={allPermissions}
         />
-      ))}
+      ))} */}
       <Container className="h-fit">
         <div className="w-full flex items-center justify-center">
           {!allUsers && !usersError && (
@@ -256,7 +256,7 @@ export function UsersTab() {
           {usersError && <ErrorDisplay error={usersError} />}
           {allUsers && (
             <div className="w-full flex flex-col">
-              <Dropdown
+              {/* <Dropdown
                 values={allUsers
                   .filter(
                     (user) =>
@@ -269,9 +269,9 @@ export function UsersTab() {
                   if (!user) return;
                   setNewUser(user.id);
                 }}
-              />
+              /> */}
               <div className="flex flex-row items-center">
-                <Button
+                {/* <Button
                   className="mt-2"
                   disabled={newUser === null}
                   onClick={() => {
@@ -287,7 +287,7 @@ export function UsersTab() {
                   query={addUser}
                 >
                   <p>Add User</p>
-                </Button>
+                </Button> */}
                 <div className="ml-auto flex items-center flex-row h-full"></div>
               </div>
             </div>

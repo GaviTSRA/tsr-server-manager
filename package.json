@@ -8,5 +8,11 @@
   "dependencies": {
     "@biomejs/biome": "^2.6.11"
   },
-  "packageManager": "yarn@6.0.0-rc.25"
+  "packageManager": "yarn@6.0.0-rc.25",
+  "scripts": {
+    "panel:dev": "docker compose -f docker-compose.panel.dev.yml",
+    "panel:prod": "docker compose -f docker-compose.panel.prod.yml",
+    "node:dev": "docker compose -f docker-compose.node.dev.yml",
+    "node:prod": "docker compose -f docker-compose.node.prod.yml"
+  }
 }

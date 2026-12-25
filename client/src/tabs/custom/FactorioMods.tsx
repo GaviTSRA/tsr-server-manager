@@ -1,13 +1,7 @@
-import type { inferProcedureOutput } from "@trpc/server";
-import type { NodeRouter } from "@tsm/node";
 import { useState } from "react";
 import { MoonLoader } from "react-spinners";
-import { Button } from "../../components/Button";
-import { ErrorDisplay } from "../../components/ErrorDisplay";
 import { Input } from "../../components/Input";
 import type { Server } from "../../main";
-import { trpc } from "../../trpc";
-import { useServerQueryParams } from "../../useServerQueryParams";
 
 // function InstalledMod({
 //   mod,
@@ -29,15 +23,15 @@ import { useServerQueryParams } from "../../useServerQueryParams";
 //   );
 // }
 
-function Mod({
+/*function Mod({
   mod,
   installable,
   enabled,
   refetch,
 }: {
-  mod: inferProcedureOutput<
-    NodeRouter["server"]["custom"]["factorio"]["searchMods"]
-  >["mods"][number];
+  // mod: inferProcedureOutput<
+  //   NodeRouter["server"]["custom"]["factorio"]["searchMods"]
+  // >["mods"][number];
   installable?: boolean;
   enabled?: boolean;
   refetch?: () => void;
@@ -49,31 +43,31 @@ function Mod({
         version: string;
       }
     | undefined;
-  if (mod.releases && mod.releases.length > 0) {
-    latestRelease = mod.releases.reduce((latest, current) => {
-      return !latest || current.released_at > latest.released_at
-        ? current
-        : latest;
-    });
-  }
+  // if (mod.releases && mod.releases.length > 0) {
+  //   latestRelease = mod.releases.reduce((latest, current) => {
+  //     return !latest || current.released_at > latest.released_at
+  //       ? current
+  //       : latest;
+  //   });
+  // }
 
   const updateModList = trpc.server.custom.factorio.updateModList.useMutation();
   const installMod = trpc.server.custom.factorio.installMod.useMutation();
 
   return (
     <div className="flex flex-row items-center relative w-2/3 overflow-hidden rounded">
-      <img
+      {/* <img
         src={`https://assets-mod.factorio.com${mod.thumbnail}`}
         className="rounded w-24 h-24"
       />
       <div className="z-20 px-2 py-1">
-        <p className="text-2xl font-bold">{mod.title}</p>
+        {/* <p className="text-2xl font-bold">{mod.title}</p>
         <p className="text-sm">
           By {mod.owner} - v{latestRelease?.version}
         </p>
         <p className="text-secondary-text">{mod.summary}</p>
       </div>
-      {installable && (
+      {/* {installable && (
         <Button
           onClick={() =>
             installMod.mutate(
@@ -89,12 +83,12 @@ function Mod({
                   alert(`Error installing mod: ${error.message}`),
               },
             )
-          }
+          
         >
           Install
         </Button>
       )}
-      {enabled !== undefined && (
+      {/* {enabled !== undefined && (
         <Button
           onClick={() =>
             updateModList.mutate(
@@ -117,32 +111,32 @@ function Mod({
       )}
     </div>
   );
-}
+}*/
 
 function InstalledMods() {
-  const { serverId, nodeId } = useServerQueryParams();
+  // const { serverId, nodeId } = useServerQueryParams();
 
-  const { data, error, isFetching, refetch } =
-    trpc.server.custom.factorio.getInstalledMods.useQuery(
-      {
-        serverId,
-        nodeId,
-      },
-      {
-        retry: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-        refetchInterval: -1,
-      },
-    );
+  // const { data, error, isFetching, refetch } =
+    // trpc.server.custom.factorio.getInstalledMods.useQuery(
+    //   {
+    //     serverId,
+    //     nodeId,
+    //   },
+    //   {
+    //     retry: false,
+    //     refetchOnWindowFocus: false,
+    //     refetchOnReconnect: false,
+    //     refetchInterval: -1,
+    //   },
+    // );
 
-  if (error) {
-    return <ErrorDisplay error={error} />;
-  }
+  // if (error) {
+  //   return <ErrorDisplay error={error} />;
+  // }
 
   return (
     <div className="flex flex-col gap-4">
-      {data?.map((mod) => (
+      {/* {data?.map((mod) => (
         <Mod
           key={mod.info.name}
           mod={mod.info}
@@ -154,31 +148,31 @@ function InstalledMods() {
         <div className="w-full h-full flex p-4 items-center justify-center">
           <MoonLoader size={50} color={"#FFFFFF"} />
         </div>
-      )}
+      )} */}
     </div>
   );
 }
 
 function DownloadMods() {
-  const { serverId, nodeId } = useServerQueryParams();
+  // const { serverId, nodeId } = useServerQueryParams();
 
   const [searchString, setSearchString] = useState("");
   const [page, setPage] = useState("1");
 
-  const { data, error, isFetching } =
-    trpc.server.custom.factorio.searchMods.useQuery(
-      {
-        serverId,
-        nodeId,
-        page: parseInt(page, 10) || 1,
-        search: searchString || undefined,
-      },
-      { retry: false, refetchOnWindowFocus: false },
-    );
+  // const { data, error, isFetching } =
+  //   trpc.server.custom.factorio.searchMods.useQuery(
+  //     {
+  //       serverId,
+  //       nodeId,
+  //       page: parseInt(page, 10) || 1,
+  //       search: searchString || undefined,
+  //     },
+  //     { retry: false, refetchOnWindowFocus: false },
+  //   );
 
-  if (error) {
-    return <ErrorDisplay error={error} />;
-  }
+  // if (error) {
+  //   return <ErrorDisplay error={error} />;
+  // }
   return (
     <>
       <div className="flex flex-row gap-4 py-2">
@@ -196,14 +190,14 @@ function DownloadMods() {
         />
       </div>
       <div className="flex flex-col gap-4">
-        {data?.mods.map((mod) => (
+        {/* {data?.mods.map((mod) => (
           <Mod key={mod.name} mod={mod} installable />
         ))}
         {isFetching && (
           <div className="w-full h-full flex p-4 items-center justify-center">
             <MoonLoader size={50} color={"#FFFFFF"} />
           </div>
-        )}
+        )} */}
       </div>
     </>
   );

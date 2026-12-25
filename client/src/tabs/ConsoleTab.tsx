@@ -82,7 +82,7 @@ export function ConsoleTab({
     if (event.key === "Enter") {
       event.preventDefault();
       runCommand.mutate(
-        { command, serverId, nodeId },
+        { /*command, serverId,*/ nodeId },
         {
           onSuccess: () => setCommand(""),
         },

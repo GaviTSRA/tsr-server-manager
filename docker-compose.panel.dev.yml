@@ -1,3 +1,4 @@
+name: tsm-panel-dev
 services:
   db:
     image: postgres:16.4
@@ -15,14 +16,17 @@ services:
     ports:
       - 3000:3000/tcp
     build:
-      context: ./
+      context: .
       dockerfile: ./server/Dockerfile
+      target: dev
     extra_hosts:
     - "host.docker.internal:host-gateway"
     environment:
       - DB_HOST=db
     volumes:
       - ./:/workspace
+      - /workspace/node_modules
+      - /workspace/server/node_modules
       - /workspace/client
     depends_on:
       - db
