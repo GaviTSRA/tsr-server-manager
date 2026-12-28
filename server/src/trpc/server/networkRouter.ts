@@ -2,8 +2,8 @@ import { z } from "zod";
 import type {
   NetworkReadResponse,
   NetworkWriteRequest,
-} from "../../generated/server_network";
-import { nodeProcedure, router } from "../trpc";
+} from "../../generated/server_network.js";
+import { nodeProcedure, router } from "../trpc.js";
 
 export const networkRouter = router({
   read: nodeProcedure

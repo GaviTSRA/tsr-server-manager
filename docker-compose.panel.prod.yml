@@ -1,0 +1,32 @@
+name: tsm-panel-prod
+services:
+  db:
+    image: postgres:16.4
+    restart: always
+    ports:
+      - 5432:5432/tcp
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: tsm-panel
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./docker/panel-postgres-data:/var/lib/postgresql/data
+  server:
+    restart: always
+    ports:
+      - 3000:3000/tcp
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+      target: prod
+    extra_hosts:
+    - "host.docker.internal:host-gateway"
+    environment:
+      - DB_HOST=db
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is not set}
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is not set}
+    volumes:
+      - /workspace/node_modules
+      - /workspace/server/node_modules
+    depends_on:
+      - db

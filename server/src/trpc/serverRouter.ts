@@ -1,15 +1,15 @@
 import { z } from "zod";
-import type { ServerInfoResponse } from "../generated/server";
-import { handleNodeError } from "../nodes";
-import { customRouter } from "./server/customRouter";
-import { serverFilesRouter } from "./server/filesRouter";
-import { limitsRouter } from "./server/limitsRouter";
-import { logsRouter } from "./server/logsRouter";
-import { networkRouter } from "./server/networkRouter";
-import { powerRouter } from "./server/powerRouter";
-import { startupRouter } from "./server/startupRouter";
-import { usersRouter } from "./server/usersRouter";
-import { nodeProcedure, router } from "./trpc";
+import type { ServerInfoResponse } from "../generated/server.js";
+import { handleNodeError } from "../nodes.js";
+import { customRouter } from "./server/customRouter.js";
+import { serverFilesRouter } from "./server/filesRouter.js";
+import { limitsRouter } from "./server/limitsRouter.js";
+import { logsRouter } from "./server/logsRouter.js";
+import { networkRouter } from "./server/networkRouter.js";
+import { powerRouter } from "./server/powerRouter.js";
+import { startupRouter } from "./server/startupRouter.js";
+import { usersRouter } from "./server/usersRouter.js";
+import { nodeProcedure, router } from "./trpc.js";
 
 export const serverRouter = router({
   power: powerRouter,

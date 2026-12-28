@@ -1,20 +1,20 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { nodes } from "..";
 import type {
   ServersResponse_Server,
   ServerTypesResponse_Manifest,
-} from "../generated/node";
-import { handleNodeError } from "../nodes";
-import { nodeRouter } from "./nodeRouter";
-import { serverRouter } from "./serverRouter";
+} from "../generated/node.js";
+import { nodes } from "../index.js";
+import { handleNodeError } from "../nodes.js";
+import { nodeRouter } from "./nodeRouter.js";
+import { serverRouter } from "./serverRouter.js";
 import {
   authedProcedure,
   nodeProcedure,
   publicProcedure,
   router,
-} from "./trpc";
-import { userRouter } from "./userRouter";
+} from "./trpc.js";
+import { userRouter } from "./userRouter.js";
 
 export const appRouter = router({
   user: userRouter,

@@ -2,8 +2,8 @@ import { z } from "zod";
 import {
   type LimitsReadResponse,
   RestartPolicy,
-} from "../../generated/server_limits";
-import { nodeProcedure, router } from "../trpc";
+} from "../../generated/server_limits.js";
+import { nodeProcedure, router } from "../trpc.js";
 
 export const limitsRouter = router({
   read: nodeProcedure

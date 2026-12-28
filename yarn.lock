@@ -420,7 +420,7 @@
         }
       }
     },
-    "@bufbuild/protobuf@npm:^2.0.0, @bufbuild/protobuf@npm:^2.14.1": {
+    "@bufbuild/protobuf@npm:^2.0.0, @bufbuild/protobuf@npm:^2.14.1, @bufbuild/protobuf@npm:^2.17.0": {
       "checksum": "9720bb01d7084bd0295ad4e28c8fb7bb9323a11559219e86413eddca799d3a82754cc8b3566885fee0dc41479fce170dffce9687bc7d10e88010002eea665877",
       "resolution": {
         "resolution": "@bufbuild/protobuf@npm:2.17.0",

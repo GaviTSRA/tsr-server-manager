@@ -2,8 +2,8 @@ import { z } from "zod";
 import type {
   StartupReadResponse,
   StartupWriteRequest,
-} from "../../generated/server_startup";
-import { nodeProcedure, router } from "../trpc";
+} from "../../generated/server_startup.js";
+import { nodeProcedure, router } from "../trpc.js";
 
 export const startupRouter = router({
   read: nodeProcedure

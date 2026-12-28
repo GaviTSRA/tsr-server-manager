@@ -35,10 +35,14 @@ services:
     ports:
       - 3001:3001/tcp
     build:
-      context: ./
+      context: .
       dockerfile: ./client/Dockerfile
+      target: dev
     volumes:
       - ./:/workspace
       - /workspace/node
+      - /workspace/node_modules
+      - /workspace/server/node_modules
+      - /workspace/client/node_modules
     depends_on:
       - server

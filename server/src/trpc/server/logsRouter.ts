@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { LogsReadResponse } from "../../generated/server_logs";
-import { nodeProcedure, router } from "../trpc";
+import type { LogsReadResponse } from "../../generated/server_logs.js";
+import { nodeProcedure, router } from "../trpc.js";
 
 export const logsRouter = router({
   read: nodeProcedure

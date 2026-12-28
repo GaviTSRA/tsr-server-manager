@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS servers (
   "ram_limit" integer NOT NULL,
   "restart_policy" restart_policy DEFAULT 'no' NOT NULL,
   "restart_retry_count" integer DEFAULT 1 NOT NULL,
-  "install_steps" json NOT NULL DEFAULT '[]',
+  "install_steps" json NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS statistics (

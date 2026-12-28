@@ -1,6 +1,4 @@
-import {
-  TRPCClientError,
-} from "@trpc/client";
+import { TRPCClientError } from "@trpc/client";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import {
@@ -12,17 +10,17 @@ import {
   createClientFactory,
   Metadata,
 } from "nice-grpc";
-import { db, nodes } from ".";
-import { AuthDefinition } from "./generated/auth";
-import { NodeDefinition } from "./generated/node";
-import { ServerDefinition } from "./generated/server";
-import { ServerLimitsDefinition } from "./generated/server_limits";
-import { ServerLogsDefinition } from "./generated/server_logs";
-import { ServerNetworkDefinition } from "./generated/server_network";
-import { ServerPowerDefinition } from "./generated/server_power";
-import { ServerStartupDefinition } from "./generated/server_startup";
-import type { NodeType } from "./schema";
-import * as schema from "./schema";
+import { AuthDefinition } from "./generated/auth.js";
+import { NodeDefinition } from "./generated/node.js";
+import { ServerDefinition } from "./generated/server.js";
+import { ServerLimitsDefinition } from "./generated/server_limits.js";
+import { ServerLogsDefinition } from "./generated/server_logs.js";
+import { ServerNetworkDefinition } from "./generated/server_network.js";
+import { ServerPowerDefinition } from "./generated/server_power.js";
+import { ServerStartupDefinition } from "./generated/server_startup.js";
+import { db, nodes } from "./index.js";
+import type { NodeType } from "./schema.js";
+import * as schema from "./schema.js";
 
 type ReturnTypeOf<T> = T extends (...args: any[]) => infer R ? R : never;
 

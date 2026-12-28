@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { Empty } from "../../generated/google/protobuf/empty";
-import { nodeProcedure, router } from "../trpc";
+import type { Empty } from "../../generated/google/protobuf/empty.js";
+import { nodeProcedure, router } from "../trpc.js";
 
 export const powerRouter = router({
   start: nodeProcedure

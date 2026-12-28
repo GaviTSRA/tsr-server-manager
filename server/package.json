@@ -6,8 +6,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "proto:gen:linux": "protoc --plugin=../node_modules/.bin/protoc-gen-ts_proto --ts_proto_out=./src/generated --ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,esModuleInterop=true,useDate=true,useExactTypes=false,stringEnums=true,unrecognizedEnum=false -I ../proto ../proto/common.proto ../proto/node.proto ../proto/auth.proto ../proto/server.proto ../proto/server_power.proto ../proto/server_limits.proto ../proto/server_startup.proto ../proto/server_network.proto ../proto/server_logs.proto",
-    "proto:gen:windows": "protoc --plugin=../node_modules/.bin/protoc-gen-ts_proto.cmd --ts_proto_out=./src/generated --ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,esModuleInterop=true,useDate=true,useExactTypes=false,stringEnums=true,unrecognizedEnum=false -I ../proto ../proto/common.proto ../proto/node.proto ../proto/auth.proto ../proto/server.proto ../proto/server_power.proto ../proto/server_limits.proto ../proto/server_startup.proto ../proto/server_network.proto ../proto/server_logs.proto",
+    "proto:gen:linux": "protoc --plugin=../node_modules/.bin/protoc-gen-ts_proto --ts_proto_out=./src/generated --ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,esModuleInterop=true,useDate=true,useExactTypes=false,stringEnums=true,unrecognizedEnum=false --ts_proto_opt=importSuffix=.js -I ../proto ../proto/common.proto ../proto/node.proto ../proto/auth.proto ../proto/server.proto ../proto/server_power.proto ../proto/server_limits.proto ../proto/server_startup.proto ../proto/server_network.proto ../proto/server_logs.proto",
+    "proto:gen:windows": "protoc --plugin=../node_modules/.bin/protoc-gen-ts_proto.cmd --ts_proto_out=./src/generated --ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,esModuleInterop=true,useDate=true,useExactTypes=false,stringEnums=true,unrecognizedEnum=false --ts_proto_opt=importSuffix=.js -I ../proto ../proto/common.proto ../proto/node.proto ../proto/auth.proto ../proto/server.proto ../proto/server_power.proto ../proto/server_limits.proto ../proto/server_startup.proto ../proto/server_network.proto ../proto/server_logs.proto",
     "dev": "yarn tsx watch src/index.ts",
     "build": "tsc --build",
     "clean": "rm -rf dist",
@@ -33,10 +33,10 @@
     "typescript": "^5.7.2"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
     "@grpc/grpc-js": "^1.14.4",
     "@trpc/client": "11.37.2",
     "@trpc/server": "11.37.2",
-    "@tsm/node": "*",
     "axios": "^1.7.7",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.0",

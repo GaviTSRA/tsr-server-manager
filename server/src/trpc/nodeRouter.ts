@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { Node } from "../schema";
-import { authedProcedure, nodeProcedure, router } from "./trpc";
+import { Node } from "../schema.js";
+import { authedProcedure, nodeProcedure, router } from "./trpc.js";
 
 export const nodeRouter = router({
   edit: authedProcedure

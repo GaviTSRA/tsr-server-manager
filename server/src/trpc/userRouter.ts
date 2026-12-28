@@ -2,8 +2,8 @@ import { TRPCError } from "@trpc/server";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { User } from "../schema";
-import { authedProcedure, publicProcedure, router } from "./trpc";
+import { User } from "../schema.js";
+import { authedProcedure, publicProcedure, router } from "./trpc.js";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 if (!SECRET_KEY) {

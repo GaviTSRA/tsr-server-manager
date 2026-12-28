@@ -6,8 +6,8 @@ import jwt from "jsonwebtoken";
 import SuperJSON from "superjson";
 import type { OpenApiMeta } from "trpc-to-openapi";
 import { z } from "zod";
-import { nodes } from "..";
-import * as schema from "../schema";
+import { nodes } from "../index.js";
+import * as schema from "../schema.js";
 
 const SECRET_KEY = process.env.SECRET_KEY;
 if (!SECRET_KEY) {

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import path from "node:path";
 import { exit } from "node:process";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import compression from "compression";
@@ -9,15 +10,18 @@ import cors from "cors";
 import { drizzle } from "drizzle-orm/node-postgres";
 // import { EventSource } from "eventsource";
 import express from "express";
+import type {
+  ServersResponse_Server,
+  ServerTypesResponse_Manifest,
+} from "./generated/node.js";
 // import {
 //   createOpenApiExpressMiddleware,
 //   generateOpenApiDocument,
 // } from "trpc-to-openapi";
-import { type ConnectedNode, registerNode } from "./nodes";
-import * as schema from "./schema";
-import { appRouter } from "./trpc/router";
-import { createContext } from "./trpc/trpc";
-import { ServersResponse_Server, ServerTypesResponse_Manifest } from "./generated/node";
+import { type ConnectedNode, registerNode } from "./nodes.js";
+import * as schema from "./schema.js";
+import { appRouter } from "./trpc/router.js";
+import { createContext } from "./trpc/trpc.js";
 
 if (typeof global !== "undefined") {
   //global.EventSource = EventSource;
@@ -25,9 +29,9 @@ if (typeof global !== "undefined") {
 
 export type Server = ServersResponse_Server;
 export type ServerType = ServerTypesResponse_Manifest;
-export type { ServerInfoResponse, StatsResponse } from "./generated/server";
-export type { RestartPolicy } from "./generated/server_limits";
-export type { AppRouter } from "./trpc/router";
+export type { ServerInfoResponse, StatsResponse } from "./generated/server.js";
+export type { RestartPolicy } from "./generated/server_limits.js";
+export type { AppRouter } from "./trpc/router.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -51,6 +55,8 @@ for (const node of dbNodes) {
 // });
 // writeFileSync("./openapi.json", JSON.stringify(openApiDocument));
 
+const clientDir = path.resolve("client/dist");
+
 const app = express();
 app.use(cors());
 app.use(compression());
@@ -59,6 +65,10 @@ app.use("/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 //   "/api",
 //   createOpenApiExpressMiddleware({ router: appRouter, createContext })
 // );
+app.use(express.static(clientDir));
+app.get("/{*splat}", (_req, res) =>
+  res.sendFile(path.join(clientDir, "index.html")),
+);
 
 if (process.env.HTTPS === "true") {
   const server = https.createServer(

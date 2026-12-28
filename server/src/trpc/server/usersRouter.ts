@@ -1,4 +1,4 @@
-import { nodeProcedure, router } from "../trpc";
+import { nodeProcedure, router } from "../trpc.js";
 
 // TODO openapi
 export const usersRouter = router({
