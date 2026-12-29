@@ -17,4 +17,4 @@ COPY server ./server
 FROM base AS dev
 WORKDIR /workspace/client
 EXPOSE 3001
-CMD ["yarn", "dev", "--", "--host"]
+CMD ["yarn", "dev", "--host"]

@@ -4,6 +4,7 @@ use std::time::Duration;
 use bollard::query_parameters::AttachContainerOptionsBuilder;
 use chrono::Utc;
 use futures::{Stream, StreamExt};
+use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status};
@@ -171,5 +172,50 @@ impl server_server::Server for State {
         });
 
         Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
+    }
+
+    async fn run(&self, request: Request<RunRequest>) -> Result<Response<()>, Status> {
+        let docker = {
+            let app = self.lock().await;
+            app.docker.clone()
+        };
+
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+
+        let container_id = server
+            .container_id
+            .ok_or(Status::not_found("Server has no container"))?;
+
+        println!("Connecting");
+
+        let mut stdin = docker
+            .attach_container(
+                &container_id,
+                Some(
+                    AttachContainerOptionsBuilder::new()
+                        .stdout(false)
+                        .logs(false)
+                        .stderr(false)
+                        .stream(true)
+                        .stdin(true)
+                        .build(),
+                ),
+            )
+            .await
+            .unwrap()
+            .input;
+
+        let mut payload = req.command.into_bytes();
+        if !payload.ends_with(b"\n") {
+            payload.push(b'\n');
+        }
+
+        println!("Sending payload");
+
+        stdin.write_all(&payload).await.unwrap();
+        stdin.flush().await.unwrap();
+
+        Ok(Response::new(()))
     }
 }

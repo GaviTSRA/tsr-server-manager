@@ -1,6 +1,7 @@
 syntax = "proto3";
 package server;
 
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 import "common.proto";
@@ -48,8 +49,15 @@ message ConsoleLogsResponse {
     string log = 1;
 }
 
+message RunRequest {
+    string server_id = 1;
+    string user_id = 2;
+    string command = 3;
+}
+
 service Server {
    rpc Info (common.ServerRequest) returns (ServerInfoResponse);
    rpc Stats (common.ServerRequest) returns (stream StatsResponse);
    rpc ConsoleLogs (common.ServerRequest) returns (stream ConsoleLogsResponse);
+   rpc Run (RunRequest) returns (google.protobuf.Empty);
 }

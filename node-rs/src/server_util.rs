@@ -18,7 +18,7 @@ pub async fn resolve_server(state: &State, server_id: &str) -> Result<Server, St
     )
     .fetch_one(&db)
     .await
-    .or(Err(Status::not_found("Failed to requests server")))?;
+    .or(Err(Status::not_found("Failed to request server")))?;
 
     Ok(server)
 }

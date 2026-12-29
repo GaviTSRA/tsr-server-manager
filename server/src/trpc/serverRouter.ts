@@ -76,20 +76,15 @@ export const serverRouter = router({
         protect: true,
       },
     })
-    /*.input(
-      z.custom<
-        Omit<inferProcedureInput<NodeRouter["server"]["run"]>, "userId">
-      >(),
-    )
-    .output(z.custom<inferProcedureOutput<NodeRouter["server"]["run"]>>())*/
-    .mutation(async (_) => {
-      /*try {
-        return await ctx.node.trpc.server.run.mutate({
+    .input(z.object({ serverId: z.string(), command: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await ctx.node.grpc.server.run({
           ...input,
           userId: ctx.user.id,
         });
       } catch (err) {
         throw await handleNodeError(ctx.node, err);
-      }*/
+      }
     }),
 });

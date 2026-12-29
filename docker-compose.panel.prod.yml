@@ -24,7 +24,7 @@ services:
     environment:
       - DB_HOST=db
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is not set}
-      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is not set}
+      - DATABASE_URL=${PANEL_DATABASE_URL:?PANEL_DATABASE_URL is not set}
     volumes:
       - /workspace/node_modules
       - /workspace/server/node_modules
