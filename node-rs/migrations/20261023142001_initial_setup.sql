@@ -40,3 +40,17 @@ CREATE TABLE IF NOT EXISTS logs (
   "success" boolean NOT NULL,
   PRIMARY KEY (server_id, "timestamp", user_id)
 );
+
+CREATE TABLE IF NOT EXISTS permissions (
+  "id" varchar(40) NOT NULL UNIQUE PRIMARY KEY,
+  "name" text NOT NULL,
+  "description" text NOT NULL,
+  "server_type" varchar(40)
+);
+
+CREATE TABLE IF NOT EXISTS assignedpermissions (
+  "server_id" uuid NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+  "user_id" uuid NOT NULL,
+  "permission_id" varchar(40) NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+  PRIMARY KEY (server_id, user_id, permission_id)
+);

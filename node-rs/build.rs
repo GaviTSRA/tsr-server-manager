@@ -37,6 +37,7 @@ fn main() {
                 "../proto/server_startup.proto",
                 "../proto/server_network.proto",
                 "../proto/server_logs.proto",
+                "../proto/server_users.proto",
             ],
             &["../proto"],
         )

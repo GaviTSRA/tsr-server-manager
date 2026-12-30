@@ -6,6 +6,7 @@ pub mod server_logs;
 pub mod server_network;
 pub mod server_power;
 pub mod server_startup;
+pub mod server_users;
 
 pub mod proto {
     use std::time::SystemTime;
@@ -23,6 +24,7 @@ pub mod proto {
         grpc::proto::{
             server::{InstallStep, InstallStepStatus, InstallStepType, StatsResponse},
             server_logs::LogEntry,
+            server_users::Permission,
         },
     };
 
@@ -79,6 +81,10 @@ pub mod proto {
         tonic::include_proto!("server_logs");
     }
 
+    pub mod server_users {
+        tonic::include_proto!("server_users");
+    }
+
     impl From<Statistic> for StatsResponse {
         fn from(value: Statistic) -> Self {
             StatsResponse {
@@ -123,6 +129,17 @@ pub mod proto {
                 .into(),
                 logs: value.logs.clone(),
                 progress: value.progress,
+            }
+        }
+    }
+
+    impl From<db::permission::Permission> for Permission {
+        fn from(value: db::permission::Permission) -> Self {
+            Permission {
+                id: value.id,
+                name: value.name,
+                description: value.description,
+                server_type: value.server_type,
             }
         }
     }

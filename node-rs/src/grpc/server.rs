@@ -13,7 +13,7 @@ use super::proto::common::{ContainerStatus, ServerRequest};
 use super::proto::server::*;
 use crate::State;
 use crate::db::statistic::Statistic;
-use crate::server_util::resolve_server;
+use crate::server_util::{log, resolve_server};
 
 #[tonic::async_trait]
 impl server_server::Server for State {
@@ -187,8 +187,6 @@ impl server_server::Server for State {
             .container_id
             .ok_or(Status::not_found("Server has no container"))?;
 
-        println!("Connecting");
-
         let mut stdin = docker
             .attach_container(
                 &container_id,
@@ -206,15 +204,22 @@ impl server_server::Server for State {
             .unwrap()
             .input;
 
-        let mut payload = req.command.into_bytes();
+        let mut payload = req.command.clone().into_bytes();
         if !payload.ends_with(b"\n") {
             payload.push(b'\n');
         }
 
-        println!("Sending payload");
-
         stdin.write_all(&payload).await.unwrap();
         stdin.flush().await.unwrap();
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            format!("Run command: {:?}", req.command),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }

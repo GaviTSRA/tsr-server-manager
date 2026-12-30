@@ -18,6 +18,7 @@ import { ServerLogsDefinition } from "./generated/server_logs.js";
 import { ServerNetworkDefinition } from "./generated/server_network.js";
 import { ServerPowerDefinition } from "./generated/server_power.js";
 import { ServerStartupDefinition } from "./generated/server_startup.js";
+import { ServerUsersDefinition } from "./generated/server_users.js";
 import { db, nodes } from "./index.js";
 import type { NodeType } from "./schema.js";
 import * as schema from "./schema.js";
@@ -118,6 +119,9 @@ function getGrpcClient(_url: string, getToken: () => string | undefined) {
   const logsClient = createClientFactory()
     .use(authMiddleware)
     .create(ServerLogsDefinition, channel);
+  const usersClient = createClientFactory()
+    .use(authMiddleware)
+    .create(ServerUsersDefinition, channel);
   return {
     ...authClient,
     ...nodeClient,
@@ -137,6 +141,9 @@ function getGrpcClient(_url: string, getToken: () => string | undefined) {
       },
       logs: {
         ...logsClient,
+      },
+      users: {
+        ...usersClient,
       },
     },
   };

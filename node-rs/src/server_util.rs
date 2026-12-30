@@ -3,7 +3,9 @@ use sqlx::{query, query_as};
 use tonic::Status;
 use uuid::Uuid;
 
-use crate::{State, db::server::Server, server_types::ServerType};
+use crate::{
+    State, db::server::Server, permissions::user_has_permission, server_types::ServerType,
+};
 
 pub async fn resolve_server(state: &State, server_id: &str) -> Result<Server, Status> {
     let db = {
@@ -57,4 +59,31 @@ pub async fn log(
     ).execute(&db).await.or(Err(Status::internal("Failed to update logs")))?;
 
     Ok(())
+}
+
+pub async fn check_permission(
+    state: &State,
+    server_id: &Uuid,
+    user_id: &str,
+    permission: &str,
+) -> Result<(), Status> {
+    let db = {
+        let app = state.lock().await;
+        app.db.clone()
+    };
+
+    if user_has_permission(
+        &db,
+        permission,
+        server_id,
+        &Uuid::parse_str(user_id).unwrap(),
+    )
+    .await
+    {
+        Ok(())
+    } else {
+        Err(Status::permission_denied(format!(
+            "Missing permissions '{permission}'"
+        )))
+    }
 }

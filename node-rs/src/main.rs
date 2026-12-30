@@ -17,12 +17,15 @@ use crate::grpc::proto::server_logs::server_logs_server::ServerLogsServer;
 use crate::grpc::proto::server_network::server_network_server::ServerNetworkServer;
 use crate::grpc::proto::server_power::server_power_server::ServerPowerServer;
 use crate::grpc::proto::server_startup::server_startup_server::ServerStartupServer;
+use crate::grpc::proto::server_users::server_users_server::ServerUsersServer;
+use crate::permissions::register_default_permissions;
 use crate::server_types::{ServerType, load_server_types};
 use crate::server_watch::resume_watch_tasks;
 
 mod db;
 mod grpc;
 mod middleware;
+mod permissions;
 mod server_types;
 mod server_util;
 mod server_watch;
@@ -62,6 +65,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Loading server types...");
     let server_types = load_server_types();
     println!("Loaded {} server types", server_types.len());
+
+    println!("Registering permissions");
+    register_default_permissions(&db).await;
+    println!("Done");
 
     let addr = "0.0.0.0:8772".parse().unwrap();
     let state = Arc::new(Mutex::new(App {
@@ -111,6 +118,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ))
         .add_service(InterceptorFor::new(
             ServerLogsServer::new(state.clone()),
+            auth_interceptor.clone(),
+        ))
+        .add_service(InterceptorFor::new(
+            ServerUsersServer::new(state.clone()),
             auth_interceptor.clone(),
         ))
         .serve(addr)

@@ -1,103 +1,83 @@
+import z from "zod";
+import type {
+  AddUserRequest,
+  PermissionsResponse,
+  PermissionsWriteRequest,
+  RemoveUserRequest,
+} from "../../generated/server_users.js";
 import { nodeProcedure, router } from "../trpc.js";
 
 // TODO openapi
 export const usersRouter = router({
   permissions: nodeProcedure
     .meta({})
-    /*.input(
-      z.custom<
-        Omit<
-          inferProcedureInput<NodeRouter["server"]["users"]["permissions"]>,
-          "userId"
-        >
-      >(),
+    .input(
+      z.object({
+        serverId: z.string(),
+      }),
     )
-    .output(
-      z.custom<
-        inferProcedureOutput<NodeRouter["server"]["users"]["permissions"]>
-      >(),
-    )*/
-    .query(async (_) => {
-      /*return await ctx.node.trpc.server.users.permissions.query({
+    .output(z.custom<PermissionsResponse>())
+    .query(async ({ ctx, input }) => {
+      return await ctx.node.grpc.server.users.permissions({
         ...input,
         userId: ctx.user.id,
-      });*/
+      });
     }),
   read: nodeProcedure
     .meta({})
-    /*.input(z.object({ serverId: z.string() }))
+    .input(z.object({ serverId: z.string() }))
     .output(
-      z.custom<inferProcedureOutput<NodeRouter["server"]["users"]["read"]>>(),
-    )*/
-    .query(async (_) => {
-      /*return await ctx.node.trpc.server.users.read.query({
+      z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          permissions: z.string().array(),
+          owner: z.boolean(),
+          self: z.boolean(),
+        })
+        .array(),
+    )
+    .query(async ({ ctx, input }) => {
+      const result = await ctx.node.grpc.server.users.read({
         serverId: input.serverId,
         userId: ctx.user.id,
-      });*/
+      });
+      const users = await ctx.db.query.User.findMany({
+        columns: {
+          id: true,
+          name: true,
+        },
+      });
+      return Object.entries(result.users).map(([id, user]) => ({
+        ...user,
+        name: users.find((entry) => entry.id === id)?.name ?? "<unknown user>",
+      }));
     }),
   writePermissions: nodeProcedure
     .meta({})
-    /*.input(
-      z.custom<
-        Omit<
-          inferProcedureInput<
-            NodeRouter["server"]["users"]["writePermissions"]
-          >,
-          "userId"
-        >
-      >(),
-    )
-    .output(
-      z.custom<
-        inferProcedureOutput<NodeRouter["server"]["users"]["writePermissions"]>
-      >(),
-    )*/
-    .mutation(async (_) => {
-      /*return await ctx.node.trpc.server.users.writePermissions.mutate({
+    .input(z.custom<Omit<PermissionsWriteRequest, "userId">>())
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.node.grpc.server.users.write({
         ...input,
         userId: ctx.user.id,
-      });*/
+      });
     }),
   addUser: nodeProcedure
     .meta({})
-    /*.input(
-      z.custom<
-        Omit<
-          inferProcedureInput<NodeRouter["server"]["users"]["addUser"]>,
-          "userId"
-        >
-      >(),
-    )
-    .output(
-      z.custom<
-        inferProcedureOutput<NodeRouter["server"]["users"]["addUser"]>
-      >(),
-    )*/
-    .mutation(async (_) => {
-      /*return await ctx.node.trpc.server.users.addUser.mutate({
+    .input(z.custom<Omit<AddUserRequest, "userId">>())
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.node.grpc.server.users.addUser({
         ...input,
         userId: ctx.user.id,
-      });*/
+      });
     }),
-  deleteUser: nodeProcedure
+  removeUser: nodeProcedure
     .meta({})
-    /*.input(
-      z.custom<
-        Omit<
-          inferProcedureInput<NodeRouter["server"]["users"]["deleteUser"]>,
-          "userId"
-        >
-      >(),
-    )
-    .output(
-      z.custom<
-        inferProcedureOutput<NodeRouter["server"]["users"]["deleteUser"]>
-      >(),
-    )*/
-    .mutation(async (_) => {
-      /*return await ctx.node.trpc.server.users.deleteUser.mutate({
+    .input(z.custom<Omit<RemoveUserRequest, "userId">>())
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.node.grpc.server.users.removeUser({
         ...input,
         userId: ctx.user.id,
-      });*/
+      });
     }),
 });

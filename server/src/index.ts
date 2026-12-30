@@ -31,6 +31,10 @@ export type Server = ServersResponse_Server;
 export type ServerType = ServerTypesResponse_Manifest;
 export type { ServerInfoResponse, StatsResponse } from "./generated/server.js";
 export type { RestartPolicy } from "./generated/server_limits.js";
+export type {
+  PermissionsResponse,
+  UserPermissions,
+} from "./generated/server_users.js";
 export type { AppRouter } from "./trpc/router.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;

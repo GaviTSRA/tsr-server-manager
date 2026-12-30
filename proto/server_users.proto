@@ -1,0 +1,56 @@
+syntax = "proto3";
+package server_users;
+
+import "google/protobuf/empty.proto";
+
+import "common.proto";
+
+message Permission {
+    string id = 1;
+    string name = 2;
+    string description = 3;
+    optional string server_type = 4;
+}
+
+message PermissionsResponse {
+    repeated Permission permissions = 1;
+}
+
+message UserPermissions {
+    string id = 1;
+    repeated string permissions = 2;
+    bool owner = 3;
+    bool self = 4;
+}
+
+message PermissionsReadResponse {
+    map<string, UserPermissions> users = 1;
+}
+
+message PermissionsWriteRequest {
+    string server_id = 1;
+    string user_id = 2;
+    string edit_user_id = 3;
+    repeated string add_permissions = 4;
+    repeated string remove_permissions = 5;
+}
+
+message AddUserRequest {
+    string server_id = 1;
+    string user_id = 2;
+    string new_user_id = 3;
+}
+
+message RemoveUserRequest {
+    string server_id = 1;
+    string user_id = 2;
+    string remove_user_id = 3;
+}
+
+service ServerUsers {
+    rpc Permissions (common.ServerRequest) returns (PermissionsResponse);
+    rpc Read (common.ServerRequest) returns (PermissionsReadResponse);
+    rpc Write (PermissionsWriteRequest) returns (google.protobuf.Empty);
+    rpc AddUser (AddUserRequest) returns (google.protobuf.Empty);
+    rpc RemoveUser (RemoveUserRequest) returns (google.protobuf.Empty);
+}

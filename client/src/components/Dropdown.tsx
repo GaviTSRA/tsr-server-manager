@@ -39,16 +39,16 @@ export function Dropdown({
         {selected && typeof values[0] === "string" && render(selected)}
         {selected && typeof values[0] !== "string" && (
           <p>
-            {
-              (
-                values.find(
-                  (entry) =>
-                    typeof entry !== "string" && entry.value === selected,
-                ) as {
-                  label: string;
-                }
-              ).label
-            }
+            {(
+              values.find(
+                (entry) =>
+                  typeof entry !== "string" && entry.value === selected,
+              ) as
+                | {
+                    label: string;
+                  }
+                | undefined
+            )?.label ?? ""}
           </p>
         )}
         <p>{!selected && (placeholder ?? "Select an option...")}</p>
