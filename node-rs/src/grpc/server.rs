@@ -13,7 +13,7 @@ use super::proto::common::{ContainerStatus, ServerRequest};
 use super::proto::server::*;
 use crate::State;
 use crate::db::statistic::Statistic;
-use crate::server_util::{log, resolve_server};
+use crate::server_util::{check_permission, log, resolve_server};
 
 #[tonic::async_trait]
 impl server_server::Server for State {
@@ -52,16 +52,18 @@ impl server_server::Server for State {
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<Self::StatsStream>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "status").await?;
+
         let db = {
             let app = self.lock().await;
             app.db.clone()
         };
 
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
-
         let (tx, rx) = mpsc::channel(128);
 
+        // TODO: Check limits permission
         // TODO: Check cleanup
         tokio::spawn(async move {
             let initial_stats = sqlx::query_as!(
@@ -127,13 +129,14 @@ impl server_server::Server for State {
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<Self::ConsoleLogsStream>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "console.read").await?;
+
         let docker = {
             let app = self.lock().await;
             app.docker.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         let container_id = server
             .container_id
@@ -175,13 +178,14 @@ impl server_server::Server for State {
     }
 
     async fn run(&self, request: Request<RunRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "console.write").await?;
+
         let docker = {
             let app = self.lock().await;
             app.docker.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         let container_id = server
             .container_id

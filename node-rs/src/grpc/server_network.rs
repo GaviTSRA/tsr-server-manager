@@ -6,7 +6,7 @@ use crate::{
     grpc::proto::server_network::{
         NetworkReadResponse, NetworkWriteRequest, server_network_server,
     },
-    server_util::{log, resolve_server},
+    server_util::{check_permission, log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -17,6 +17,7 @@ impl server_network_server::ServerNetwork for State {
     ) -> Result<Response<NetworkReadResponse>, Status> {
         let req = request.into_inner();
         let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "network.read").await?;
 
         Ok(Response::new(NetworkReadResponse {
             ports: server.ports,
@@ -24,13 +25,14 @@ impl server_network_server::ServerNetwork for State {
     }
 
     async fn write(&self, request: Request<NetworkWriteRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "network.write").await?;
+
         let db = {
             let app = self.lock().await;
             app.db.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         sqlx::query!(
             "

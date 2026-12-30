@@ -8,7 +8,7 @@ use crate::{
         LimitsReadResponse, LimitsWriteRequest, RestartPolicy as ProtoRestartPolicy,
         server_limits_server,
     },
-    server_util::{log, resolve_server},
+    server_util::{check_permission, log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -19,6 +19,7 @@ impl server_limits_server::ServerLimits for State {
     ) -> Result<Response<LimitsReadResponse>, Status> {
         let req = request.into_inner();
         let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "limits.read").await?;
 
         Ok(Response::new(LimitsReadResponse {
             cpu: server.cpu_limit,
@@ -34,13 +35,14 @@ impl server_limits_server::ServerLimits for State {
     }
 
     async fn write(&self, request: Request<LimitsWriteRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "limits.write").await?;
+
         let db = {
             let app = self.lock().await;
             app.db.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         let restart_policy = if let Some(policy) = req.restart_policy {
             match ProtoRestartPolicy::try_from(policy)

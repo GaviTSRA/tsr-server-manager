@@ -6,7 +6,7 @@ use crate::{
     State,
     db::logs::Log,
     grpc::proto::server_logs::{LogsReadResponse, server_logs_server},
-    server_util::resolve_server,
+    server_util::{check_permission, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -15,13 +15,14 @@ impl server_logs_server::ServerLogs for State {
         &self,
         request: Request<ServerRequest>,
     ) -> Result<Response<LogsReadResponse>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "logs.read").await?;
+
         let db = {
             let app = self.lock().await;
             app.db.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         let entries = query_as!(
             Log,

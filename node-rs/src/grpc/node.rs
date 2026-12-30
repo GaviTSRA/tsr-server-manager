@@ -38,6 +38,7 @@ impl node_server::Node for State {
                 None
             };
 
+            // TODO: Check 'status' permission
             let statistics = sqlx::query_as!(
                 Statistic,
                 "

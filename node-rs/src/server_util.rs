@@ -83,7 +83,7 @@ pub async fn check_permission(
         Ok(())
     } else {
         Err(Status::permission_denied(format!(
-            "Missing permissions '{permission}'"
+            "Missing permission '{permission}'"
         )))
     }
 }

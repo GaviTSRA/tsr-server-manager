@@ -13,20 +13,22 @@ use tonic::{Request, Response, Status};
 use super::proto::common::ServerRequest;
 use super::proto::server_power::*;
 use crate::db::restart_policy;
-use crate::server_util::{log, resolve_server, resolve_server_type};
+use crate::server_util::{check_permission, log, resolve_server, resolve_server_type};
 use crate::server_watch::watch_server;
 use crate::{State, db};
 
 #[tonic::async_trait]
 impl server_power_server::ServerPower for State {
     async fn start(&self, request: Request<ServerRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let mut server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "power").await?;
+
         let (docker, db) = {
             let app = self.lock().await;
             (app.docker.clone(), app.db.clone())
         };
 
-        let req = request.into_inner();
-        let mut server = resolve_server(&self, &req.server_id).await?;
         let server_type = resolve_server_type(&self, &server).await?;
 
         if server.needs_recreate
@@ -220,13 +222,15 @@ impl server_power_server::ServerPower for State {
     }
 
     async fn restart(&self, request: Request<ServerRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "power").await?;
+
         let docker = {
             let app = self.lock().await;
             app.docker.clone()
         };
 
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
         let container_id = server
             .container_id
             .ok_or(Status::invalid_argument("Server not installed"))?;
@@ -250,13 +254,15 @@ impl server_power_server::ServerPower for State {
     }
 
     async fn stop(&self, request: Request<ServerRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "power").await?;
+
         let docker = {
             let app = self.lock().await;
             app.docker.clone()
         };
 
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
         let server_type = resolve_server_type(&self, &server).await?;
         let container_id = server
             .container_id
@@ -294,13 +300,15 @@ impl server_power_server::ServerPower for State {
     }
 
     async fn kill(&self, request: Request<ServerRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "power").await?;
+
         let docker = {
             let app = self.lock().await;
             app.docker.clone()
         };
 
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
         let container_id = server
             .container_id
             .ok_or(Status::invalid_argument("Server not installed"))?;

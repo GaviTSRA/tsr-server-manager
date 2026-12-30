@@ -10,7 +10,7 @@ use crate::{
     grpc::proto::server_startup::{
         StartupReadResponse, StartupWriteRequest, server_startup_server,
     },
-    server_util::{log, resolve_server},
+    server_util::{check_permission, log, resolve_server},
 };
 
 #[tonic::async_trait]
@@ -21,6 +21,7 @@ impl server_startup_server::ServerStartup for State {
     ) -> Result<Response<StartupReadResponse>, Status> {
         let req = request.into_inner();
         let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "startup.read").await?;
 
         let mut options = HashMap::new();
         for (key, value) in server.options.iter() {
@@ -31,13 +32,14 @@ impl server_startup_server::ServerStartup for State {
     }
 
     async fn write(&self, request: Request<StartupWriteRequest>) -> Result<Response<()>, Status> {
+        let req = request.into_inner();
+        let server = resolve_server(&self, &req.server_id).await?;
+        check_permission(&self, &server.id, &req.user_id, "startup.write").await?;
+
         let db = {
             let app = self.lock().await;
             app.db.clone()
         };
-
-        let req = request.into_inner();
-        let server = resolve_server(&self, &req.server_id).await?;
 
         let mut options = HashMap::new();
         for (key, value) in server.options.iter() {

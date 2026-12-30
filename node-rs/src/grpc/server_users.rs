@@ -97,17 +97,17 @@ impl server_users_server::ServerUsers for State {
             app.db.clone()
         };
 
-        let mut permissions_to_add: Vec<String> = vec![];
-        let mut permissions_to_remove: Vec<String> = vec![];
+        let mut permissions_to_add = vec![];
+        let mut permissions_to_remove = vec![];
 
-        for permission in req.add_permissions {
+        for permission in &req.add_permissions {
             if req.user_id != server.owner_id.to_string() {
                 check_permission(&self, &server.id, &req.user_id, &permission).await?
             }
             permissions_to_add.push(permission);
         }
 
-        for permission in req.remove_permissions {
+        for permission in &req.remove_permissions {
             if req.user_id != server.owner_id.to_string() {
                 check_permission(&self, &server.id, &req.user_id, &permission).await?
             }
@@ -131,6 +131,20 @@ impl server_users_server::ServerUsers for State {
                 permission
             ).execute(&db).await.unwrap();
         }
+
+        log(
+            &self,
+            server.id,
+            &req.user_id,
+            format!(
+                "Update permissions for '{:?}': Add '{:?}', Remove '{:?}'",
+                req.edit_user_id,
+                req.add_permissions.join(","),
+                req.remove_permissions.join(",")
+            ),
+            true,
+        )
+        .await?;
 
         Ok(Response::new(()))
     }
