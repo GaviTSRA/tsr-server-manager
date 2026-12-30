@@ -172,7 +172,14 @@ impl server_users_server::ServerUsers for State {
             app.db.clone()
         };
 
-        query!("DELETE FROM assignedpermissions WHERE server_id = $1 AND user_id = $2 AND permission_id = $3", server.id, Uuid::parse_str(&req.remove_user_id).unwrap(), "server").execute(&db).await.unwrap();
+        query!(
+            "DELETE FROM assignedpermissions WHERE server_id = $1 AND user_id = $2",
+            server.id,
+            Uuid::parse_str(&req.remove_user_id).unwrap(),
+        )
+        .execute(&db)
+        .await
+        .unwrap();
 
         log(
             &self,

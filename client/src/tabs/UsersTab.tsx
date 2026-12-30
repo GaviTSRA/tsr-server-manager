@@ -160,13 +160,20 @@ export function UserSettings({
                 <Button
                   className="ml-auto"
                   onClick={() => {
-                    writePermission.mutate({
-                      editUserId: user.id,
-                      nodeId,
-                      serverId,
-                      addPermissions,
-                      removePermissions,
-                    });
+                    writePermission.mutate(
+                      {
+                        editUserId: user.id,
+                        nodeId,
+                        serverId,
+                        addPermissions,
+                        removePermissions,
+                      },
+                      {
+                        onSettled: () => {
+                          refetch();
+                        },
+                      },
+                    );
                   }}
                   variant="confirm"
                   icon={<Save />}
