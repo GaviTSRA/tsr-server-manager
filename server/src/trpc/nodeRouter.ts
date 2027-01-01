@@ -23,7 +23,7 @@ export const nodeRouter = router({
     })
     .mutation(async ({ ctx }) => {
       // TODO: Node permissions?
-      await ctx.node.grpc.shutdown();
+      await ctx.node.grpc.shutdown({});
     }),
   list: authedProcedure
     .meta({ openapi: { method: "GET", path: "/nodes/list", protect: true } })
