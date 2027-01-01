@@ -70,9 +70,7 @@ app.use("/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 //   createOpenApiExpressMiddleware({ router: appRouter, createContext })
 // );
 app.use(express.static(clientDir));
-app.get("/{*splat}", (_req, res) =>
-  res.sendFile(path.join(clientDir, "index.html")),
-);
+app.get("*", (_req, res) => res.sendFile(path.join(clientDir, "index.html")));
 
 if (process.env.HTTPS === "true") {
   const server = https.createServer(
