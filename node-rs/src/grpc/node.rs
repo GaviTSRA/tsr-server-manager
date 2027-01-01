@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::process::Command;
 use std::time::SystemTime;
 
 use sqlx::types::Json;
@@ -129,6 +130,17 @@ impl node_server::Node for State {
         .execute(&db)
         .await
         .map_err(|e| Status::internal(format!("Failed to insert server: {e}")))?;
+
+        Ok(Response::new(()))
+    }
+
+    async fn shutdown(&self, _: Request<()>) -> Result<Response<()>, Status> {
+        // TODO: Node permissions?
+        let status = Command::new("systemctl").arg("poweroff").status()?;
+
+        if !status.success() {
+            return Err(Status::internal("Failed to stop server"));
+        }
 
         Ok(Response::new(()))
     }

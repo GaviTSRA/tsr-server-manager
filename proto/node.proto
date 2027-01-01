@@ -64,4 +64,5 @@ service Node {
     rpc GetServers (google.protobuf.Empty) returns (ServersResponse);
     rpc GetServerTypes (google.protobuf.Empty) returns (ServerTypesResponse);
     rpc CreateServer (CreateServerRequest) returns (google.protobuf.Empty);
+    rpc Shutdown (google.protobuf.Empty) returns (google.protobuf.Empty);
 }
